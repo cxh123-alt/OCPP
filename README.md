@@ -29,6 +29,20 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 
 不在表里的动作不会崩：桩侧回 `NotSupported`，后台侧回 `NotImplemented`，两边都是合法的 CALLERROR。
 
+## 安装
+
+```bash
+moon add cxh123-alt/ocpp@0.1.16
+```
+
+也可以直接克隆仓库后运行 CLI：
+
+```bash
+git clone https://github.com/cxh123-alt/OCPP
+cd OCPP
+moon run cli -- demo
+```
+
 ## 跑起来
 
 ```bash
@@ -67,14 +81,15 @@ cli/      命令行
 
 - 没有 WebSocket 传输层；本仓库只到报文为止。
 - 1.6 Security 扩展（证书、签名计量）不在目标内。
-- Smart Charging 按 purpose 组合：ChargePointMaxProfile 是整桩上限，TxProfile 覆盖 TxDefaultProfile，composite 每段取 min 并按有效期/时段切分、到期回落；A/W 混用按桩电压与 numberPhases 换算成 W 后取 min；不做硬件三相分配。预约在连接器非 Available 或已有预约时返回 Occupied，不做插枪核对与超时释放。
+- Smart Charging 按 purpose 组合：ChargePointMaxProfile 是整桩上限，TxProfile 覆盖 TxDefaultProfile；composite 先把限值换算成每相电流（A 直接使用，W 除以电压与 `numberPhases`），再取 min，并按有效期/时段切分、到期回落；单相 32 A 不会突破三相 16 A 的每相上限；有效电流低于 `minChargingRate` 时输出 0（暂停）。不做硬件三相分配。
+- 预约在连接器非 Available 或已有预约时返回 Occupied；`ReserveNow` 会先清理过期预约，周期清理由宿主调用 `release_expired`。
 - 时间来自注入的时钟，不读系统时间，便于复现。
 
 ## 验证
 
 ```bash
-moon check --deny-warn
-moon test --deny-warn      # 90 个用例
+moon check
+moon test              # 90 个用例
 moon fmt --check
 moon build --target wasm
 ```
