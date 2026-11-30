@@ -251,7 +251,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
             for item in all {
               if item.0 == key {
                 found = true
-                keys.push({ key, is_readonly: false, value: Some(item.1), })
+                keys.push({
+                  key,
+                  is_readonly: self.cp.is_readonly(key),
+                  value: Some(item.1),
+                })
               }
             }
             if !found {
@@ -260,7 +264,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           }
         None =>
           for item in all {
-            keys.push({ key: item.0, is_readonly: false, value: Some(item.1), })
+            keys.push({
+              key: item.0,
+              is_readonly: self.cp.is_readonly(item.0),
+              value: Some(item.1),
+            })
           }
       }
       let payload : @ocpp16.GetConfigurationResponse = {

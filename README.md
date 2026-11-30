@@ -32,7 +32,7 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 ## 安装
 
 ```bash
-moon add cxh123-alt/ocpp@0.2.0
+moon add cxh123-alt/ocpp@0.2.1
 ```
 
 也可以直接克隆仓库后运行 CLI：

@@ -1042,6 +1042,27 @@ test "readonly configuration key is refused" {
     _ => fail("expected a result")
   }
   assert_true(session.cp.is_readonly("WebSocketPingInterval"))
+  let get = @wire.encode(
+    @wire.Frame::Call({
+      id: "53",
+      action: "GetConfiguration",
+      payload: @schema.obj([]),
+    }),
+  )
+  let get_frame = @wire.parse(session.handle(get)[0])
+  match get_frame {
+    @wire.Frame::Result(result) => {
+      let keys = @schema.get_array(result.payload, "configurationKey")
+      let mut observed = false
+      for item in keys {
+        if @schema.get_string(item, "key") == "WebSocketPingInterval" {
+          observed = @schema.get_bool(item, "readonly")
+        }
+      }
+      assert_true(observed)
+    }
+    _ => fail("expected a result")
+  }
 }
 
 ///|

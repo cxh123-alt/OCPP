@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：6658 行（含测试），90 项测试，CI 含 check / test / wasm 构建
+- 当前规模：6687 行（含测试），90 项测试，CI 含 check / test / wasm 构建
 
 ## 项目简介
 
@@ -24,7 +24,7 @@
 | Local Auth List | Full 替换；Differential 增删；版本过期回 `VersionMismatch` | 名单持久化、真实鉴权 |
 | Reservation | 占用/重复 → `Occupied`，`Unavailable`/`Faulted` 对应状态；`ReserveNow` 先清过期预约 | 周期调用 `release_expired`、插枪核对 |
 | Remote Trigger | 编码触发、记录 requestedMessage 并回执 | 执行实际动作 |
-| Smart Charging | 按 purpose 组合、相数换算、Recurring 展开、minChargingRate 下限、覆盖 duration、有效期/时段/到期回落 | 应用到充电机、持久化 |
+| Smart Charging | 按 purpose 组合、相数换算、Recurring 展开、minChargingRate 暂停判定、覆盖 duration、有效期/时段/到期回落 | 应用到充电机、持久化 |
 
 ## 跨用途曲线组合（相数参与）
 
