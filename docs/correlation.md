@@ -21,6 +21,15 @@ table.accept("17", now + 10)                       // 收到响应时配对，�
 table.expired(now + 31)                            // 超时清理，返回过期的 callId
 ```
 
+后台侧已经接好，`command16` 会自动登记，响应回来时由 `resolve_reply` 配对：
+
+```moonbit
+let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
+// 传输层写 call，桩回 CALLRESULT
+central.resolve_reply(reply)      // Some("cs-1")，重复或超时则为 None
+central.pending_count()           // 仍未应答的调用数
+```
+
 约定：
 
 - `callId` 由发送方的连接持有者生成，同一条连接内唯一；
@@ -54,6 +63,6 @@ StatusNotification(connectorId, status, errorCode)
 
 ## 关于「复用」
 
-仓库里的「复用」指**同一套协议层在不同场景复用**：同一个 `wire`、`v16`、`v2`、`station` 包可以用于桩固件、运营平台、边缘网关和测试工具。
+仓库里的「复用」指**同一套协议层在不同场景复用**：同一个 `wire`、`ocpp16`、`station` 包可以用于桩固件、运营平台、边缘网关和测试工具。
 
 **没有**声称「中断的充电会话在重连后自动恢复」。断线重连、离线队列、交易续传属于传输与业务层，当前不在库内；需要这些能力的调用方要在 `Correlator` 之上自行实现，文档不把它算作已实现能力。

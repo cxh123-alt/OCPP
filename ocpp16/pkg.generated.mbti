@@ -309,13 +309,6 @@ pub fn RemoteStopTransaction::from_json(@json.Json) -> Self raise @schema.Schema
 pub fn RemoteStopTransaction::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
-pub(all) struct RemoteTrigger {
-  requested_message : String
-}
-pub fn RemoteTrigger::from_json(@json.Json) -> Self raise @schema.SchemaError
-pub fn RemoteTrigger::to_json(Self) -> @json.Json
-
-#derive(Eq, @debug.Debug)
 pub(all) enum Request {
   BootNotification(BootNotification)
   Heartbeat
@@ -328,7 +321,7 @@ pub(all) enum Request {
   RemoteStopTransaction(RemoteStopTransaction)
   ChangeConfiguration(ChangeConfiguration)
   GetConfiguration(GetConfiguration)
-  RemoteTrigger(RemoteTrigger)
+  TriggerMessage(TriggerMessage)
   GetDiagnostics(GetDiagnostics)
   DiagnosticsStatusNotification(DiagnosticsStatusNotification)
   FirmwareStatusNotification(FirmwareStatusNotification)
@@ -469,6 +462,13 @@ pub(all) struct StopTransactionResponse {
 }
 pub fn StopTransactionResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
 pub fn StopTransactionResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TriggerMessage {
+  requested_message : String
+}
+pub fn TriggerMessage::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn TriggerMessage::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UnlockConnector {

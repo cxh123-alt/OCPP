@@ -743,20 +743,22 @@ pub fn GetConfigurationResponse::from_json(
 }
 
 ///|
+/// The Remote Trigger functional block. OCPP 1.6J puts this request on the
+/// wire as `TriggerMessage`; the block name is not the action name.
 #derive(Debug, Eq)
-pub(all) struct RemoteTrigger {
+pub(all) struct TriggerMessage {
   requested_message : String
 }
 
 ///|
-pub fn RemoteTrigger::to_json(self : RemoteTrigger) -> Json {
+pub fn TriggerMessage::to_json(self : TriggerMessage) -> Json {
   @schema.obj([("requestedMessage", @schema.text(self.requested_message))])
 }
 
 ///|
-pub fn RemoteTrigger::from_json(
+pub fn TriggerMessage::from_json(
   json : Json,
-) -> RemoteTrigger raise @schema.SchemaError {
+) -> TriggerMessage raise @schema.SchemaError {
   { requested_message: @schema.get_string(json, "requestedMessage"), }
 }
 

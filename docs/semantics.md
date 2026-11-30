@@ -8,7 +8,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 |---|---|---|
 | 启动与心跳 | 编码 BootNotification/Heartbeat，记录启动次数 | 设备序列号、固件版本、心跳间隔策略 |
 | 鉴权 | 传输 idTag，解析 idTagInfo，缓存通过的 tag | 真正查黑白名单、下发授权结果 |
-| 交易 | 维护 transactionId、meterStart/meterStop、状态迁移；RemoteStop 校验 transactionId 与当前交易；StopTransaction 携带 transactionData | 计量表读数、交易持久化 |
+| 交易 | 维护 transactionId、meterStart/meterStop、状态迁移；RemoteStop 校验 transactionId 与当前交易；StopTransaction 携带 transactionData（交易期内 `record_meter_value` 记下的 MeterValues） | 计量表读数、交易持久化 |
 | 状态通知 | 生成 StatusNotification，记录连接器状态 | 连接器硬件状态采集 |
 | 配置 | 保存 ChangeConfiguration 写入（只读键回 Rejected），GetConfiguration 按 key 返回并标记 readonly，ClearCache 清鉴权缓存 | 配置项对硬件的实际生效 |
 | 可用性 | ChangeAvailability/UnlockConnector 校验 connectorId（0/1 有效，其他回 Rejected/NotSupported），Reset 清交易与连接器状态 | 连接器硬件动作 |
@@ -18,7 +18,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 
 | 语义 | 库负责 | 宿主负责 |
 |---|---|---|
-| 诊断 | 编码 GetDiagnostics/DiagnosticsStatusNotification，保存 location/retries/startTime/stopTime，维护诊断状态 | 生成诊断文件、上传 |
+| 诊断 | 编码 GetDiagnostics/DiagnosticsStatusNotification，保存 location/retries/retryInterval/startTime/stopTime，维护诊断状态 | 生成诊断文件、上传 |
 | 固件 | 保存 location/retrieveDate/retries/retryInterval，维护固件状态并生成 FirmwareStatusNotification | 下载、校验、刷写、回滚 |
 
 ## Local Auth List
@@ -49,7 +49,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 
 | 语义 | 库负责 | 宿主负责 |
 |---|---|---|
-| 触发 | 编码 RemoteTrigger，记录 requestedMessage，回执 Accepted | 执行实际动作（如上报 MeterValues） |
+| 触发 | 编码 TriggerMessage（Remote Trigger 功能块的动作名），记录 requestedMessage，回执 Accepted | 执行实际动作（如上报 MeterValues） |
 
 ## Smart Charging
 
@@ -59,7 +59,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 2. **TxProfile** 覆盖 **TxDefaultProfile**：TxProfile 只在与当前 `transactionId` 一致（或未指定 transactionId）时参与；两者各自取最高 `stackLevel`。
 3. 每个时间段先把限值换算成**每相电流**：A 值直接使用；W 值除以（电压 × `numberPhases`，缺省 3 相）。再取 **min(整桩每相上限, 交易每相电流)**，只有一侧时取该侧；单相 32 A 不能突破三相 16 A 的每相上限。
 4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移；没有任何可用曲线时回 `Rejected` 且不附带 `schedule`。
-5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；高层到期后该段回落到仍有效的低层。
+5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；高层到期后该段回落到仍有效的低层。`validFrom` 落在查询窗口内部时同样产生切点；没有 `startSchedule` 时，`duration` 从 `validFrom`（再缺省则从窗口起点）起算，到期即停止覆盖；整桩曲线（连接器 0）的边界也参与切分。
 6. `chargingProfileKind = Recurring` 时按 `recurrencyKind`（Daily/Weekly）从 `startSchedule` 循环展开，`duration` 限制每个周期内的有效段。
 7. 有效每相电流低于 `minChargingRate` 时输出 0（暂停充电），不把限值抬高到最小速率，也不突破交易曲线的最大值。
 

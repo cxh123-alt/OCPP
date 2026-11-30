@@ -35,9 +35,11 @@ let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
 
 充电桩侧只有四个状态：`Available → Preparing → Charging → Finishing → Available`。交易号是整数，保存在 `transaction_16`，由 `transaction_label()` 展示。
 
-桩侧还保存三类 1.6J 扩展状态：本地授权名单（`local_list` 与 `local_list_version`）、预约（`reservations`）、下发的充电曲线（`charging_profile`）。预约只做登记与取消，不做占用裁决；曲线只保存与返回，不做调度计算。
+桩侧还保存三类 1.6J 扩展状态：本地授权名单（`local_list` 与 `local_list_version`）、预约（`reservations`）、下发的充电曲线（`profiles`）。预约在登记时即按连接器状态裁决占用（`Occupied` / `Unavailable` / `Faulted`），曲线不止保存，还按 purpose 组合出 composite schedule。
 
-后台侧按桩序列号登记 `StationRecord`，累计启动次数、鉴权次数、计量次数和交易次数。它不做持久化：这是协议库，存储是调用方的事。
+交易期内的计量样本留在 `meter_samples`，`StopTransaction` 直接把它作为 `transactionData` 发出。
+
+后台侧按桩序列号登记 `StationRecord`，累计启动次数、鉴权次数、计量次数和交易次数。`command16` 把 `callId` 记进 `Correlator`，收到 CALLRESULT/CALLERROR 时用它配对，晚到或重复的响应不会被当成新请求。它不做持久化：这是协议库，存储是调用方的事。
 
 ## 时钟
 
@@ -52,5 +54,4 @@ let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
 ## 已知缺口
 
 - 无 WebSocket 传输；库只产出/消费报文文本。
-- 1.6 的 `StopTransaction.transactionData` 未实现。
 - 未实现安全扩展（证书、签名计量）。

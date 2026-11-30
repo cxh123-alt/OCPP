@@ -343,6 +343,9 @@ test "higher stack level wins the composite schedule" {
 }
 
 ///|
+/// A base profile that stays valid for the whole test session: `duration` is
+/// counted from the moment the window opens, so a short value would make the
+/// base profile vanish at the same instant a stacked profile expires.
 fn low_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 1,
@@ -354,7 +357,7 @@ fn low_profile() -> @ocpp16.ChargingProfile {
     valid_from: None,
     valid_to: None,
     charging_schedule: {
-      duration: Some(3600),
+      duration: Some(86400),
       start_schedule: None,
       charging_rate_unit: "A",
       charging_schedule_period: [
@@ -377,7 +380,7 @@ fn high_profile() -> @ocpp16.ChargingProfile {
     valid_from: None,
     valid_to: None,
     charging_schedule: {
-      duration: Some(3600),
+      duration: Some(86400),
       start_schedule: None,
       charging_rate_unit: "A",
       charging_schedule_period: [
@@ -406,6 +409,8 @@ test "an expired high profile falls back to the lower one" {
 }
 
 ///|
+/// A profile that is active from 04:00 to 06:00. `duration` is the schedule
+/// length counted from `validFrom`, so it has to cover the whole two hours.
 fn expiring_high_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 3,
@@ -417,7 +422,7 @@ fn expiring_high_profile() -> @ocpp16.ChargingProfile {
     valid_from: Some("2026-11-07T04:00:00Z"),
     valid_to: Some("2026-11-07T06:00:00Z"),
     charging_schedule: {
-      duration: Some(3600),
+      duration: Some(7200),
       start_schedule: None,
       charging_rate_unit: "A",
       charging_schedule_period: [
@@ -643,7 +648,7 @@ fn simple_profile(purpose : String, limit : Double) -> @ocpp16.ChargingProfile {
     valid_from: None,
     valid_to: None,
     charging_schedule: {
-      duration: Some(3600),
+      duration: Some(86400),
       start_schedule: None,
       charging_rate_unit: "A",
       charging_schedule_period: [
@@ -853,7 +858,7 @@ test "remote trigger records the requested message" {
   let frame = @wire.encode(
     @wire.Frame::Call({
       id: "31",
-      action: "RemoteTrigger",
+      action: "TriggerMessage",
       payload: @schema.obj([("requestedMessage", @schema.text("MeterValues"))]),
     }),
   )
@@ -946,6 +951,7 @@ test "timestamps with offsets are parsed" {
     stack_level: 1,
     valid_from: Some("2026-11-07T12:00:00+08:00"),
     valid_to: Some("2026-11-07T14:00:00+08:00"),
+    charging_schedule: { ..high.charging_schedule, duration: Some(7200), },
   }
   cp.set_profile(1, high)
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 7200) {
@@ -1221,6 +1227,7 @@ test "firmware retries and diagnostics fields are stored" {
       payload: @schema.obj([
         ("location", @schema.text("ftp://logs.example/")),
         ("retries", @schema.integer(2)),
+        ("retryInterval", @schema.integer(45)),
         ("startTime", @schema.text("2026-11-07T03:00:00Z")),
         ("stopTime", @schema.text("2026-11-07T04:00:00Z")),
       ]),
@@ -1228,6 +1235,8 @@ test "firmware retries and diagnostics fields are stored" {
   )
   let replies = session.handle(diagnostics)
   assert_eq(session.cp.diagnostics_location(), Some("ftp://logs.example/"))
+  assert_eq(session.cp.diagnostics_retries(), Some(2))
+  assert_eq(session.cp.diagnostics_retry_interval(), Some(45))
   assert_eq(session.cp.diagnostics_start(), Some("2026-11-07T03:00:00Z"))
   assert_eq(session.cp.diagnostics_stop(), Some("2026-11-07T04:00:00Z"))
   assert_true(replies[0].contains("fileName"))
@@ -1248,4 +1257,108 @@ test "diagnostics status notification carries the status" {
     _ => fail("expected a CALL")
   }
   assert_eq(session.cp.diagnostics_status(), "Uploaded")
+}
+
+///|
+test "stop transaction replays the meter values of the transaction" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-51", @station.Version::V16),
+    clock(),
+  )
+  ignore(session.start_frame("TAG-1", 7))
+  ignore(session.meter_frame(1200, 60))
+  ignore(session.meter_frame(800, 60))
+  let text = session.stop_frame("Local", 0)
+  match @wire.parse(text) {
+    @wire.Frame::Call(call) => {
+      assert_eq(call.action, "StopTransaction")
+      let stop = @ocpp16.StopTransaction::from_json(call.payload)
+      assert_eq(stop.meter_stop, 2000)
+      match stop.transaction_data {
+        Some(values) => {
+          assert_eq(values.length(), 2)
+          assert_eq(
+            values[0].sampled_value[0].measurand,
+            Some("Energy.Active.Import.Register"),
+          )
+          assert_eq(values[0].sampled_value[0].unit, Some("kWh"))
+          assert_eq(values[1].sampled_value[0].value, "2")
+        }
+        None => fail("expected transactionData in StopTransaction")
+      }
+    }
+    _ => fail("expected a CALL")
+  }
+  // A new transaction starts with an empty sample list.
+  ignore(session.start_frame("TAG-2", 8))
+  let second = session.stop_frame("Local", 0)
+  match @wire.parse(second) {
+    @wire.Frame::Call(call) =>
+      match @ocpp16.StopTransaction::from_json(call.payload) {
+        { transaction_data: None, .. } => ()
+        _ => fail("a fresh transaction must not inherit old samples")
+      }
+    _ => fail("expected a CALL")
+  }
+}
+
+///|
+test "a profile that starts inside the window takes over at validFrom" {
+  let cp = @station.ChargePoint::new("CP-52", @station.Version::V16)
+  cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
+  let mut late = simple_profile("TxDefaultProfile", 10.0)
+  late = { ..late, stack_level: 1, valid_from: Some("2026-11-07T05:30:00Z"), }
+  cp.set_profile(1, late)
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => {
+      assert_eq(schedule.charging_schedule_period.length(), 2)
+      assert_eq(schedule.charging_schedule_period[0].limit, 16.0)
+      assert_eq(schedule.charging_schedule_period[1].start_period, 1800)
+      assert_eq(schedule.charging_schedule_period[1].limit, 10.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "a duration without startSchedule runs out inside the window" {
+  let cp = @station.ChargePoint::new("CP-53", @station.Version::V16)
+  cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
+  let mut short = simple_profile("TxDefaultProfile", 10.0)
+  short = {
+    ..short,
+    stack_level: 1,
+    charging_schedule: { ..short.charging_schedule, duration: Some(1800), },
+  }
+  cp.set_profile(1, short)
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => {
+      assert_eq(schedule.charging_schedule_period.length(), 2)
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+      assert_eq(schedule.charging_schedule_period[1].start_period, 1800)
+      assert_eq(schedule.charging_schedule_period[1].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "an expiring station cap is cut into the connector schedule" {
+  let cp = @station.ChargePoint::new("CP-54", @station.Version::V16)
+  let mut cap = simple_profile("ChargePointMaxProfile", 10.0)
+  cap = {
+    ..cap,
+    charging_schedule: { ..cap.charging_schedule, duration: Some(1800), },
+  }
+  cp.set_profile(0, cap)
+  cp.set_profile(1, simple_profile("TxProfile", 16.0))
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => {
+      assert_eq(schedule.charging_schedule_period.length(), 2)
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+      assert_eq(schedule.charging_schedule_period[1].start_period, 1800)
+      assert_eq(schedule.charging_schedule_period[1].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
 }

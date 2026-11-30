@@ -88,25 +88,25 @@ pub fn Session::meter_frame(
   self.cp.add_energy(wh)
   self.clock = self.clock.advance(seconds)
   let value = (self.cp.meter_wh.to_double() / 1000.0).to_string()
+  let sample : @ocpp16.MeterValue = {
+    timestamp: self.now(),
+    sampled_value: [
+      {
+        value,
+        measurand: Some("Energy.Active.Import.Register"),
+        context: Some("Sample.Periodic"),
+        format: None,
+        unit: Some("kWh"),
+      },
+    ],
+  }
+  self.cp.record_meter_value(sample)
   call_frame16(
     self,
     @ocpp16.Request::MeterValues({
       connector_id: 1,
       transaction_id: self.cp.transaction_16,
-      meter_value: [
-        {
-          timestamp: self.now(),
-          sampled_value: [
-            {
-              value,
-              measurand: Some("Energy.Active.Import.Register"),
-              context: Some("Sample.Periodic"),
-              format: None,
-              unit: Some("kWh"),
-            },
-          ],
-        },
-      ],
+      meter_value: [sample],
     }),
   )
 }
@@ -123,6 +123,7 @@ pub fn Session::stop_frame(
     Some(value) => value
     None => 0
   }
+  let samples = self.cp.transaction_data()
   call_frame16(
     self,
     @ocpp16.Request::StopTransaction({
@@ -130,7 +131,11 @@ pub fn Session::stop_frame(
       meter_stop: self.cp.meter_wh,
       timestamp: self.now(),
       reason: Some(reason),
-      transaction_data: None,
+      transaction_data: if samples.length() > 0 {
+        Some(samples)
+      } else {
+        None
+      },
     }),
   )
 }
@@ -281,8 +286,8 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
       }
       Some(result_frame(call.id, payload.to_json()))
     }
-    "RemoteTrigger" => {
-      let request = @ocpp16.RemoteTrigger::from_json(call.payload) catch {
+    "TriggerMessage" => {
+      let request = @ocpp16.TriggerMessage::from_json(call.payload) catch {
         _ => return None
       }
       self.cp.trigger(request.requested_message)
@@ -448,6 +453,7 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
       self.cp.store_diagnostics(
         request.location,
         request.retries,
+        request.retry_interval,
         request.start_time,
         request.stop_time,
       )

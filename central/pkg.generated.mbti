@@ -4,6 +4,7 @@ package "cxh123-alt/ocpp/central"
 import {
   "cxh123-alt/ocpp/ocpp16",
   "cxh123-alt/ocpp/schema",
+  "cxh123-alt/ocpp/transport",
   "moonbitlang/core/debug",
 }
 
@@ -17,10 +18,16 @@ pub(all) struct Central {
   mut next_transaction : Int32
   mut clock : @schema.ClockTime
   mut next_call : Int32
+  mut pending : @transport.Correlator
+  mut reply_timeout : Int32
 }
 pub fn Central::command16(Self, @ocpp16.Request) -> String
+pub fn Central::expire_pending(Self) -> Array[String]
 pub fn Central::handle(Self, ProtocolVersion, String) -> Array[String]
 pub fn Central::new(@schema.ClockTime) -> Self
+pub fn Central::pending_count(Self) -> Int32
+pub fn Central::resolve_reply(Self, String) -> String?
+pub fn Central::set_reply_timeout(Self, Int32) -> Unit
 pub fn Central::station_count(Self) -> Int32
 pub fn Central::transaction_count(Self) -> Int32
 

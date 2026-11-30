@@ -11,7 +11,7 @@
 | Firmware Management | GetDiagnostics、UpdateFirmware | 后台 → 桩 |
 | Local Auth List | GetLocalListVersion、SendLocalList | 后台 → 桩 |
 | Reservation | ReserveNow、CancelReservation | 后台 → 桩 |
-| Remote Trigger | RemoteTrigger | 后台 → 桩 |
+| Remote Trigger | TriggerMessage | 后台 → 桩 |
 | Smart Charging | SetChargingProfile、ClearChargingProfile、GetCompositeSchedule | 后台 → 桩 |
 
 未列入的动作由桩侧回 `NotSupported`、后台侧回 `NotImplemented`，都是合法的 CALLERROR。

@@ -25,11 +25,22 @@ pub(all) struct Central {
   mut next_transaction : Int32
   mut clock : @schema.ClockTime
   mut next_call : Int32
+  // A central-to-charge-point call is only meaningful until its reply arrives;
+  // the table is what lets a late or duplicate reply be recognised as such.
+  mut pending : @transport.Correlator
+  mut reply_timeout : Int32
 }
 
 ///|
 pub fn Central::new(clock : @schema.ClockTime) -> Central {
-  { stations: Map([]), next_transaction: 0, clock, next_call: 0, }
+  {
+    stations: Map([]),
+    next_transaction: 0,
+    clock,
+    next_call: 0,
+    pending: @transport.Correlator::new(),
+    reply_timeout: 30,
+  }
 }
 
 ///|
@@ -77,7 +88,11 @@ pub fn Central::handle(
         None => ()
       }
     }
-    _ => ()
+    @wire.Frame::Result(result) =>
+      // A reply is only accepted once, and only while the call is still open.
+      ignore(self.pending.accept(result.id, self.clock.epoch()))
+    @wire.Frame::Failure(failure) =>
+      ignore(self.pending.accept(failure.id, self.clock.epoch()))
   }
   replies
 }
@@ -168,6 +183,12 @@ fn Central::answer(
 pub fn Central::command16(self : Central, request : @ocpp16.Request) -> String {
   self.next_call = self.next_call + 1
   let id = "cs-" + self.next_call.to_string()
+  self.pending.expect(
+    id,
+    request.action(),
+    self.clock.epoch(),
+    self.reply_timeout,
+  )
   @wire.encode(
     @wire.Frame::Call({
       id,
@@ -175,6 +196,41 @@ pub fn Central::command16(self : Central, request : @ocpp16.Request) -> String {
       payload: request.to_json(),
     }),
   )
+}
+
+///|
+/// How long a central-to-charge-point call may stay unanswered, in seconds.
+pub fn Central::set_reply_timeout(self : Central, seconds : Int32) -> Unit {
+  self.reply_timeout = seconds
+}
+
+///|
+/// Calls that are still waiting for a reply.
+pub fn Central::pending_count(self : Central) -> Int32 {
+  self.pending.size()
+}
+
+///|
+/// Match a CALLRESULT/CALLERROR against the calls this central sent. Returns the
+/// matched call id; an unknown, expired, or already-used id returns None so a
+/// late or duplicated reply cannot be dispatched twice.
+pub fn Central::resolve_reply(self : Central, text : String) -> String? {
+  let frame = @wire.parse(text) catch { _ => return None }
+  let id = match frame {
+    @wire.Frame::Result(result) => result.id
+    @wire.Frame::Failure(failure) => failure.id
+    _ => return None
+  }
+  match self.pending.accept(id, self.clock.epoch()) {
+    Some(call) => Some(call.id)
+    None => None
+  }
+}
+
+///|
+/// Drop calls whose deadline has passed and return their ids.
+pub fn Central::expire_pending(self : Central) -> Array[String] {
+  self.pending.expired(self.clock.epoch())
 }
 
 ///|

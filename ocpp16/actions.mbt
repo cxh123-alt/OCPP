@@ -16,7 +16,7 @@ pub(all) enum Request {
   RemoteStopTransaction(RemoteStopTransaction)
   ChangeConfiguration(ChangeConfiguration)
   GetConfiguration(GetConfiguration)
-  RemoteTrigger(RemoteTrigger)
+  TriggerMessage(TriggerMessage)
   GetDiagnostics(GetDiagnostics)
   DiagnosticsStatusNotification(DiagnosticsStatusNotification)
   FirmwareStatusNotification(FirmwareStatusNotification)
@@ -49,7 +49,7 @@ pub fn Request::action(self : Request) -> String {
     RemoteStopTransaction(_) => "RemoteStopTransaction"
     ChangeConfiguration(_) => "ChangeConfiguration"
     GetConfiguration(_) => "GetConfiguration"
-    RemoteTrigger(_) => "RemoteTrigger"
+    TriggerMessage(_) => "TriggerMessage"
     GetDiagnostics(_) => "GetDiagnostics"
     DiagnosticsStatusNotification(_) => "DiagnosticsStatusNotification"
     FirmwareStatusNotification(_) => "FirmwareStatusNotification"
@@ -83,7 +83,7 @@ pub fn Request::to_json(self : Request) -> Json {
     RemoteStopTransaction(value) => value.to_json()
     ChangeConfiguration(value) => value.to_json()
     GetConfiguration(value) => value.to_json()
-    RemoteTrigger(value) => value.to_json()
+    TriggerMessage(value) => value.to_json()
     GetDiagnostics(value) => value.to_json()
     DiagnosticsStatusNotification(value) => value.to_json()
     FirmwareStatusNotification(value) => value.to_json()
@@ -126,7 +126,7 @@ pub fn request_of(
     "ChangeConfiguration" =>
       ChangeConfiguration(ChangeConfiguration::from_json(payload))
     "GetConfiguration" => GetConfiguration(GetConfiguration::from_json(payload))
-    "RemoteTrigger" => RemoteTrigger(RemoteTrigger::from_json(payload))
+    "TriggerMessage" => TriggerMessage(TriggerMessage::from_json(payload))
     "GetDiagnostics" => GetDiagnostics(GetDiagnostics::from_json(payload))
     "DiagnosticsStatusNotification" =>
       DiagnosticsStatusNotification(

@@ -33,6 +33,50 @@ test "command16 emits a call with the bound revision" {
 ///|
 
 ///|
+test "command16 registers the call and one reply clears it" {
+  let central = @central.Central::new(clock())
+  let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft, }))
+  assert_eq(central.pending_count(), 1)
+  let id = match @wire.parse(call) {
+    @wire.Frame::Call(frame) => frame.id
+    _ => fail("expected a CALL")
+  }
+  let reply = @wire.encode(
+    @wire.Frame::Result({
+      id,
+      payload: @schema.obj([("status", @schema.text("Accepted"))]),
+    }),
+  )
+  assert_eq(central.resolve_reply(reply), Some(id))
+  assert_eq(central.pending_count(), 0)
+  // A duplicate reply has no open call left to match.
+  assert_eq(central.resolve_reply(reply), None)
+}
+
+///|
+test "handle matches a reply against the pending table" {
+  let central = @central.Central::new(clock())
+  ignore(central.command16(@ocpp16.Reset({ kind: @schema.Soft, })))
+  let reply = @wire.encode(
+    @wire.Frame::Result({ id: "cs-1", payload: @schema.empty(), }),
+  )
+  assert_eq(central.handle(V16, reply).length(), 0)
+  assert_eq(central.pending_count(), 0)
+}
+
+///|
+test "a command that is never answered expires" {
+  let central = @central.Central::new(clock())
+  central.set_reply_timeout(10)
+  ignore(central.command16(@ocpp16.Reset({ kind: @schema.Soft, })))
+  central.clock = clock().advance(60)
+  assert_eq(central.expire_pending().length(), 1)
+  assert_eq(central.pending_count(), 0)
+  let late = @wire.encode(
+    @wire.Frame::Result({ id: "cs-1", payload: @schema.empty(), }),
+  )
+  assert_eq(central.resolve_reply(late), None)
+}
 
 ///|
 fn clock() -> @schema.ClockTime {

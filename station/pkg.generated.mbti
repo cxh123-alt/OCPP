@@ -22,6 +22,7 @@ pub(all) struct ChargePoint {
   mut connector : @schema.ConnectorStatus
   mut transaction_16 : Int32?
   mut meter_wh : Int32
+  mut meter_samples : Array[@ocpp16.MeterValue]
   mut local_list_version : Int32
   mut local_list : Array[String]
   mut voltage : Double
@@ -35,6 +36,7 @@ pub(all) struct ChargePoint {
   mut firmware_retry_interval : Int32?
   mut diagnostics_location : String?
   mut diagnostics_retries : Int32?
+  mut diagnostics_retry_interval : Int32?
   mut diagnostics_start : String?
   mut diagnostics_stop : String?
   mut firmware_status : String
@@ -57,6 +59,8 @@ pub fn ChargePoint::composite_schedule_with_unit(Self, Int32, String, Int32, Str
 pub fn ChargePoint::config(Self) -> Array[(String, String)]
 pub fn ChargePoint::data_transfer(Self, String, String?) -> String
 pub fn ChargePoint::diagnostics_location(Self) -> String?
+pub fn ChargePoint::diagnostics_retries(Self) -> Int32?
+pub fn ChargePoint::diagnostics_retry_interval(Self) -> Int32?
 pub fn ChargePoint::diagnostics_start(Self) -> String?
 pub fn ChargePoint::diagnostics_status(Self) -> String
 pub fn ChargePoint::diagnostics_stop(Self) -> String?
@@ -70,6 +74,7 @@ pub fn ChargePoint::last_trigger(Self) -> String?
 pub fn ChargePoint::local_list_version(Self) -> Int32
 pub fn ChargePoint::new(String, Version) -> Self
 pub fn ChargePoint::profile_count(Self) -> Int32
+pub fn ChargePoint::record_meter_value(Self, @ocpp16.MeterValue) -> Unit
 pub fn ChargePoint::register_message(Self, String, String) -> Unit
 pub fn ChargePoint::register_vendor(Self, String) -> Unit
 pub fn ChargePoint::release_expired(Self, String) -> Int32
@@ -82,8 +87,9 @@ pub fn ChargePoint::set_diagnostics_status(Self, String) -> Unit
 pub fn ChargePoint::set_firmware_status(Self, String) -> Unit
 pub fn ChargePoint::set_profile(Self, Int32, @ocpp16.ChargingProfile) -> Unit
 pub fn ChargePoint::set_voltage(Self, Double) -> Unit
-pub fn ChargePoint::store_diagnostics(Self, String?, Int32?, String?, String?) -> Unit
+pub fn ChargePoint::store_diagnostics(Self, String?, Int32?, Int32?, String?, String?) -> Unit
 pub fn ChargePoint::store_firmware(Self, String, String, Int32?, Int32?) -> Unit
+pub fn ChargePoint::transaction_data(Self) -> Array[@ocpp16.MeterValue]
 pub fn ChargePoint::transaction_label(Self) -> String
 pub fn ChargePoint::trigger(Self, String) -> Unit
 pub fn ChargePoint::unlock(Self) -> Unit

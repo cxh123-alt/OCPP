@@ -131,10 +131,12 @@ test "configuration response keeps readonly and unknown keys" {
 
 ///|
 test "remote trigger round trip" {
-  let request : @ocpp16.RemoteTrigger = {
+  let request : @ocpp16.TriggerMessage = {
     requested_message: "DiagnosticsStatusNotification",
   }
-  assert_eq(@ocpp16.RemoteTrigger::from_json(request.to_json()), request)
+  assert_eq(@ocpp16.TriggerMessage::from_json(request.to_json()), request)
+  // The Remote Trigger block is addressed on the wire as TriggerMessage.
+  assert_eq(@ocpp16.Request::TriggerMessage(request).action(), "TriggerMessage")
 }
 
 ///|
@@ -379,13 +381,28 @@ test "all 1.6J actions are addressable" {
   let names = [
     "BootNotification", "Heartbeat", "Authorize", "StartTransaction", "StopTransaction",
     "MeterValues", "StatusNotification", "RemoteStartTransaction", "RemoteStopTransaction",
-    "ChangeConfiguration", "GetConfiguration", "RemoteTrigger", "GetDiagnostics",
+    "ChangeConfiguration", "GetConfiguration", "TriggerMessage", "GetDiagnostics",
     "DiagnosticsStatusNotification", "FirmwareStatusNotification", "Reset", "ChangeAvailability",
     "ClearCache", "DataTransfer", "UnlockConnector", "UpdateFirmware", "GetLocalListVersion",
     "SendLocalList", "ReserveNow", "CancelReservation", "SetChargingProfile", "ClearChargingProfile",
     "GetCompositeSchedule",
   ]
   assert_eq(names.length(), 28)
+  // Every listed name has to exist in the action table: an unknown action is
+  // reported as UnknownCode, while a known one only fails on missing payload
+  // fields.
+  let mut unknown = 0
+  for name in names {
+    let probe = Ok(@ocpp16.request_of(name, @schema.obj([]))) catch {
+      @schema.UnknownCode(_) => Err(0)
+      _ => Err(1)
+    }
+    match probe {
+      Err(0) => unknown = unknown + 1
+      _ => ()
+    }
+  }
+  assert_eq(unknown, 0)
 }
 
 ///|

@@ -84,6 +84,7 @@ pub(all) struct ClockTime {
   second : Int32
 }
 pub fn ClockTime::advance(Self, Int32) -> Self
+pub fn ClockTime::epoch(Self) -> Int32
 pub fn ClockTime::iso(Self) -> String
 
 #derive(Eq, @debug.Debug)

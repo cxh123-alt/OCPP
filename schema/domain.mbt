@@ -186,6 +186,26 @@ pub fn ClockTime::iso(self : ClockTime) -> String {
 }
 
 ///|
+/// Seconds since the Unix epoch. Timeout tables compare integers, not strings.
+pub fn ClockTime::epoch(self : ClockTime) -> Int32 {
+  days_from_civil(self.year, self.month, self.day) * 86400 +
+  self.hour * 3600 +
+  self.minute * 60 +
+  self.second
+}
+
+///|
+fn days_from_civil(year : Int32, month : Int32, day : Int32) -> Int32 {
+  let y = if month <= 2 { year - 1 } else { year }
+  let era = (if y >= 0 { y } else { y - 399 }) / 400
+  let yoe = y - era * 400
+  let shifted = if month > 2 { month - 3 } else { month + 9 }
+  let doy = (153 * shifted + 2) / 5 + day - 1
+  let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+  era * 146097 + doe - 719468
+}
+
+///|
 fn push_padded(out : StringBuilder, value : Int32, width : Int32) -> Unit {
   let mut divisor = 1
   for _ in 1..<width {

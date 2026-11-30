@@ -56,7 +56,7 @@
 
 | 动作 | 方向 | 状态 |
 |---|---|---|
-| RemoteTrigger | CS → CP | 已实现 |
+| TriggerMessage | CS → CP | 已实现 |
 
 ### Smart Charging（3）
 

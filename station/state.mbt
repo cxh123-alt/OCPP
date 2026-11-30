@@ -26,6 +26,7 @@ pub(all) struct ChargePoint {
   mut connector : @schema.ConnectorStatus
   mut transaction_16 : Int32?
   mut meter_wh : Int32
+  mut meter_samples : Array[@ocpp16.MeterValue]
   mut local_list_version : Int32
   mut local_list : Array[String]
   mut voltage : Double
@@ -39,6 +40,7 @@ pub(all) struct ChargePoint {
   mut firmware_retry_interval : Int32?
   mut diagnostics_location : String?
   mut diagnostics_retries : Int32?
+  mut diagnostics_retry_interval : Int32?
   mut diagnostics_start : String?
   mut diagnostics_stop : String?
   mut firmware_status : String
@@ -60,6 +62,7 @@ pub fn ChargePoint::new(id : String, version : Version) -> ChargePoint {
     connector: @schema.ConnectorStatus::Available,
     transaction_16: None,
     meter_wh: 0,
+    meter_samples: [],
     local_list_version: 0,
     local_list: [],
     voltage: 230.0,
@@ -76,6 +79,7 @@ pub fn ChargePoint::new(id : String, version : Version) -> ChargePoint {
     firmware_retry_interval: None,
     diagnostics_location: None,
     diagnostics_retries: None,
+    diagnostics_retry_interval: None,
     diagnostics_start: None,
     diagnostics_stop: None,
     firmware_status: "Idle",
@@ -116,6 +120,9 @@ pub fn ChargePoint::transaction_label(self : ChargePoint) -> String {
 pub fn ChargePoint::begin_transaction(self : ChargePoint, id : Int32) -> Unit {
   self.transaction_16 = Some(id)
   self.connector = @schema.ConnectorStatus::Charging
+  // Samples belong to one transaction: StopTransaction only reports what
+  // happened between StartTransaction and StopTransaction.
+  self.meter_samples = []
 }
 
 ///|
@@ -126,6 +133,23 @@ pub fn ChargePoint::end_transaction(self : ChargePoint) -> Unit {
 ///|
 pub fn ChargePoint::add_energy(self : ChargePoint, wh : Int32) -> Unit {
   self.meter_wh = self.meter_wh + wh
+}
+
+///|
+/// Keep one MeterValues entry for the running transaction so StopTransaction
+/// can replay it as `transactionData`.
+pub fn ChargePoint::record_meter_value(
+  self : ChargePoint,
+  value : @ocpp16.MeterValue,
+) -> Unit {
+  self.meter_samples.push(value)
+}
+
+///|
+pub fn ChargePoint::transaction_data(
+  self : ChargePoint,
+) -> Array[@ocpp16.MeterValue] {
+  self.meter_samples
 }
 
 ///|
@@ -332,9 +356,43 @@ pub fn ChargePoint::composite_schedule_with_unit(
   }
   let horizon = now_epoch + duration
   let points : Array[Int32] = [0, duration]
+  // Both the station-wide cap (connector 0) and the connector's own profiles
+  // shape the curve, so every participating profile contributes boundaries:
+  // validFrom/validTo ends, the end of its schedule duration, and startPeriod.
   for item in self.profiles {
-    if item.0 == connector_id {
+    if item.0 == connector_id || item.0 == 0 {
       let profile = item.1
+      let schedule = profile.charging_schedule
+      let start_epoch = match schedule.start_schedule {
+        Some(value) => parse_iso(value)
+        None =>
+          match profile.valid_from {
+            Some(value) => parse_iso(value)
+            None => Some(now_epoch)
+          }
+      }
+      match profile.valid_from {
+        Some(value) =>
+          match parse_iso(value) {
+            Some(epoch) =>
+              if epoch > now_epoch && epoch < horizon {
+                points.push(epoch - now_epoch)
+              }
+            None => ()
+          }
+        None => ()
+      }
+      // Without startSchedule the schedule still runs out: it starts at
+      // validFrom (or now) and lasts `duration`.
+      match (start_epoch, schedule.duration) {
+        (Some(start), Some(span)) => {
+          let end = start + span
+          if end > now_epoch && end < horizon {
+            points.push(end - now_epoch)
+          }
+        }
+        _ => ()
+      }
       match profile.valid_to {
         Some(value) =>
           match parse_iso(value) {
@@ -346,23 +404,7 @@ pub fn ChargePoint::composite_schedule_with_unit(
           }
         None => ()
       }
-      match profile.charging_schedule.start_schedule {
-        Some(value) =>
-          match parse_iso(value) {
-            Some(start) => {
-              let end = match profile.charging_schedule.duration {
-                Some(span) => start + span
-                None => horizon
-              }
-              if end > now_epoch && end < horizon {
-                points.push(end - now_epoch)
-              }
-            }
-            None => ()
-          }
-        None => ()
-      }
-      for period in profile.charging_schedule.charging_schedule_period {
+      for period in schedule.charging_schedule_period {
         if period.start_period > 0 && period.start_period < duration {
           points.push(period.start_period)
         }
@@ -550,7 +592,13 @@ fn schedule_offset(
   }
   let elapsed = at - start
   match explicit_start {
-    None => Some(elapsed)
+    None =>
+      // No startSchedule: the schedule begins at validFrom (or now) and, when
+      // it declares a duration, stops covering the window once it runs out.
+      match profile.charging_schedule.duration {
+        Some(span) => if elapsed < span { Some(elapsed) } else { None }
+        None => Some(elapsed)
+      }
     Some(_) =>
       if profile.charging_profile_kind == "Recurring" {
         let span = match profile.recurrency_kind {
@@ -900,11 +948,13 @@ pub fn ChargePoint::store_diagnostics(
   self : ChargePoint,
   location : String?,
   retries : Int32?,
+  retry_interval : Int32?,
   start : String?,
   stop : String?,
 ) -> Unit {
   self.diagnostics_location = location
   self.diagnostics_retries = retries
+  self.diagnostics_retry_interval = retry_interval
   self.diagnostics_start = start
   self.diagnostics_stop = stop
 }
@@ -917,6 +967,16 @@ pub fn ChargePoint::firmware_retries(self : ChargePoint) -> Int32? {
 ///|
 pub fn ChargePoint::diagnostics_location(self : ChargePoint) -> String? {
   self.diagnostics_location
+}
+
+///|
+pub fn ChargePoint::diagnostics_retries(self : ChargePoint) -> Int32? {
+  self.diagnostics_retries
+}
+
+///|
+pub fn ChargePoint::diagnostics_retry_interval(self : ChargePoint) -> Int32? {
+  self.diagnostics_retry_interval
 }
 
 ///|
