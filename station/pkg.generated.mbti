@@ -57,7 +57,9 @@ pub fn ChargePoint::composite_schedule_with_unit(Self, Int32, String, Int32, Str
 pub fn ChargePoint::config(Self) -> Array[(String, String)]
 pub fn ChargePoint::data_transfer(Self, String, String?) -> String
 pub fn ChargePoint::diagnostics_location(Self) -> String?
+pub fn ChargePoint::diagnostics_start(Self) -> String?
 pub fn ChargePoint::diagnostics_status(Self) -> String
+pub fn ChargePoint::diagnostics_stop(Self) -> String?
 pub fn ChargePoint::end_transaction(Self) -> Unit
 pub fn ChargePoint::firmware(Self) -> (String, String)?
 pub fn ChargePoint::firmware_retries(Self) -> Int32?

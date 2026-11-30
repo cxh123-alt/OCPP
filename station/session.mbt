@@ -426,14 +426,18 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
       let request = @ocpp16.GetCompositeSchedule::from_json(call.payload) catch {
         _ => return None
       }
+      let schedule = self.cp.composite_schedule_with_unit(
+        request.connector_id,
+        self.now(),
+        request.duration,
+        request.charging_rate_unit,
+      )
       let payload : @ocpp16.GetCompositeScheduleResponse = {
-        status: "Accepted",
-        schedule: self.cp.composite_schedule_with_unit(
-          request.connector_id,
-          self.now(),
-          request.duration,
-          request.charging_rate_unit,
-        ),
+        status: match schedule {
+          Some(_) => "Accepted"
+          None => "Rejected"
+        },
+        schedule,
       }
       Some(result_frame(call.id, payload.to_json()))
     }

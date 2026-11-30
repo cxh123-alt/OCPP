@@ -237,10 +237,18 @@ pub fn ChargePoint::reservation_count(self : ChargePoint) -> Int32 {
 /// Release reservations whose expiry is in the past. Hosts can call this on a
 /// timer; ReserveNow also calls it before accepting a new reservation.
 pub fn ChargePoint::release_expired(self : ChargePoint, now : String) -> Int32 {
+  // Compare instants, not their written form: "13:00+08:00" is earlier than
+  // "06:00Z" even though it sorts later as a string. Unparseable values are
+  // kept so bad input can never silently drop a live reservation.
+  let now_epoch = parse_iso(now)
   let kept : Array[(Int32, String, Int32)] = []
   let mut removed = 0
   for item in self.reservations {
-    if item.1 <= now {
+    let expired = match (parse_iso(item.1), now_epoch) {
+      (Some(expiry_epoch), Some(current_epoch)) => expiry_epoch <= current_epoch
+      _ => false
+    }
+    if expired {
       removed = removed + 1
     } else {
       kept.push(item)
@@ -909,6 +917,16 @@ pub fn ChargePoint::firmware_retries(self : ChargePoint) -> Int32? {
 ///|
 pub fn ChargePoint::diagnostics_location(self : ChargePoint) -> String? {
   self.diagnostics_location
+}
+
+///|
+pub fn ChargePoint::diagnostics_start(self : ChargePoint) -> String? {
+  self.diagnostics_start
+}
+
+///|
+pub fn ChargePoint::diagnostics_stop(self : ChargePoint) -> String? {
+  self.diagnostics_stop
 }
 
 ///|

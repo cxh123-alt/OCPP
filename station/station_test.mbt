@@ -276,10 +276,47 @@ test "composite schedule returns the stored profile" {
 }
 
 ///|
+test "composite schedule without any profile is rejected" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-48", @station.Version::V16),
+    clock(),
+  )
+  let get = @wire.encode(
+    @wire.Frame::Call({
+      id: "6",
+      action: "GetCompositeSchedule",
+      payload: @schema.obj([
+        ("connectorId", @schema.integer(1)),
+        ("duration", @schema.integer(3600)),
+      ]),
+    }),
+  )
+  let replies = session.handle(get)
+  assert_eq(status_of(replies[0]), "Rejected")
+  match @wire.parse(replies[0]) {
+    @wire.Frame::Result(result) => {
+      let payload = @ocpp16.GetCompositeScheduleResponse::from_json(
+        result.payload,
+      )
+      assert_true(payload.schedule is None)
+    }
+    _ => fail("expected a CALLRESULT")
+  }
+}
+
+///|
 test "reservation on an occupied connector is refused" {
   let cp = @station.ChargePoint::new("CP-13", @station.Version::V16)
   cp.begin_transaction(1)
   assert_eq(cp.reserve(1, "2026-11-07T07:00:00Z", 1), "Occupied")
+  assert_eq(cp.reservation_count(), 0)
+}
+
+///|
+test "a faulted connector reports Faulted on reservation" {
+  let cp = @station.ChargePoint::new("CP-47", @station.Version::V16)
+  cp.connector = @schema.ConnectorStatus::Faulted
+  assert_eq(cp.reserve(1, "2026-11-07T07:00:00Z", 1), "Faulted")
   assert_eq(cp.reservation_count(), 0)
 }
 
@@ -716,6 +753,28 @@ test "expired reservations are released before a new one" {
 }
 
 ///|
+test "reservation expiry is compared as an instant across time zones" {
+  let cp = @station.ChargePoint::new("CP-46", @station.Version::V16)
+  // 13:00+08:00 is 05:00Z, so it is already past at 05:30Z even though the
+  // string sorts after "05:30Z".
+  assert_eq(cp.reserve(1, "2026-11-07T13:00:00+08:00", 1), "Accepted")
+  assert_eq(cp.release_expired("2026-11-07T05:30:00Z"), 1)
+  assert_eq(cp.reservation_count(), 0)
+
+  // The same offset is still in the future at 04:30Z.
+  assert_eq(cp.reserve(2, "2026-11-07T13:00:00+08:00", 1), "Accepted")
+  assert_eq(cp.release_expired("2026-11-07T04:30:00Z"), 0)
+  assert_eq(cp.reservation_count(), 1)
+
+  // Malformed timestamps are kept rather than silently expiring a booking.
+  assert_eq(cp.reserve(3, "not-a-timestamp", 1), "Occupied")
+  ignore(cp.cancel_reservation(2))
+  assert_eq(cp.reserve(3, "not-a-timestamp", 1), "Accepted")
+  assert_eq(cp.release_expired("2026-11-07T06:00:00Z"), 0)
+  assert_eq(cp.reservation_count(), 1)
+}
+
+///|
 fn profile_in_unit(
   purpose : String,
   limit : Double,
@@ -994,6 +1053,35 @@ test "recurring daily profile repeats after its duration" {
 }
 
 ///|
+test "weekly recurring profile repeats after seven days" {
+  let weekly = { ..recurring_profile(), recurrency_kind: Some("Weekly"), }
+  let cp = @station.ChargePoint::new("CP-49", @station.Version::V16)
+  cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
+  cp.set_profile(1, weekly)
+  match cp.composite_schedule(1, "2026-11-07T05:10:00Z", 60) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+  match cp.composite_schedule(1, "2026-11-07T05:30:00Z", 60) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 16.0)
+    None => fail("expected a composite schedule")
+  }
+  // 604800 seconds later the same window comes back; 06:00 stays outside it.
+  match cp.composite_schedule(1, "2026-11-14T05:10:00Z", 60) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+  match cp.composite_schedule(1, "2026-11-14T05:30:00Z", 60) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 16.0)
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
 test "remote stop must name the current transaction" {
   let session = @station.Session::new(
     @station.ChargePoint::new("CP-41", @station.Version::V16),
@@ -1133,10 +1221,31 @@ test "firmware retries and diagnostics fields are stored" {
       payload: @schema.obj([
         ("location", @schema.text("ftp://logs.example/")),
         ("retries", @schema.integer(2)),
+        ("startTime", @schema.text("2026-11-07T03:00:00Z")),
+        ("stopTime", @schema.text("2026-11-07T04:00:00Z")),
       ]),
     }),
   )
   let replies = session.handle(diagnostics)
   assert_eq(session.cp.diagnostics_location(), Some("ftp://logs.example/"))
+  assert_eq(session.cp.diagnostics_start(), Some("2026-11-07T03:00:00Z"))
+  assert_eq(session.cp.diagnostics_stop(), Some("2026-11-07T04:00:00Z"))
   assert_true(replies[0].contains("fileName"))
+}
+
+///|
+test "diagnostics status notification carries the status" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-50", @station.Version::V16),
+    clock(),
+  )
+  let text = session.diagnostics_status_frame("Uploaded")
+  match @wire.parse(text) {
+    @wire.Frame::Call(call) => {
+      assert_eq(call.action, "DiagnosticsStatusNotification")
+      assert_eq(@schema.get_string(call.payload, "status"), "Uploaded")
+    }
+    _ => fail("expected a CALL")
+  }
+  assert_eq(session.cp.diagnostics_status(), "Uploaded")
 }

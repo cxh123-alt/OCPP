@@ -33,6 +33,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 | 语义 | 库负责 | 宿主负责 |
 |---|---|---|
 | 预约登记 | 同一连接器最多一条预约；连接器 `Charging`/`Preparing`/`Finishing` → `Occupied`，`Unavailable` → `Unavailable`，`Faulted` → `Faulted`；`ReserveNow` 先清理过期预约 | 周期调用 `release_expired`、插枪时核对 idTag |
+| 过期判定 | `release_expired` 把时间戳解析为 epoch 后比较，`Z` 与 `±HH:MM` 混用也按同一时刻判断；无法解析的值一律保留，不误删预约 | 传入合法的 ISO 8601 时间戳 |
 | 取消 | 按 reservationId 删除；不存在时返回 `Rejected` | 通知用户、释放资源 |
 
 **输入输出案例：连接器已占用**
@@ -57,7 +58,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 1. **ChargePointMaxProfile**（连接器 0）是整桩上限；同一 purpose 内取 `stackLevel` 最高者。
 2. **TxProfile** 覆盖 **TxDefaultProfile**：TxProfile 只在与当前 `transactionId` 一致（或未指定 transactionId）时参与；两者各自取最高 `stackLevel`。
 3. 每个时间段先把限值换算成**每相电流**：A 值直接使用；W 值除以（电压 × `numberPhases`，缺省 3 相）。再取 **min(整桩每相上限, 交易每相电流)**，只有一侧时取该侧；单相 32 A 不能突破三相 16 A 的每相上限。
-4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移。
+4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移；没有任何可用曲线时回 `Rejected` 且不附带 `schedule`。
 5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；高层到期后该段回落到仍有效的低层。
 6. `chargingProfileKind = Recurring` 时按 `recurrencyKind`（Daily/Weekly）从 `startSchedule` 循环展开，`duration` 限制每个周期内的有效段。
 7. 有效每相电流低于 `minChargingRate` 时输出 0（暂停充电），不把限值抬高到最小速率，也不突破交易曲线的最大值。

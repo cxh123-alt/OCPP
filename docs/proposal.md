@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：6687 行（含测试），90 项测试，CI 含 check / test / wasm 构建
+- 当前规模：6687 行（含测试），95 项测试，CI 含 check / test / wasm 构建
 
 ## 项目简介
 
