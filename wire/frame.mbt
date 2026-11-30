@@ -6,7 +6,7 @@
 /// Everything that can go wrong before a payload is looked at.
 pub(all) suberror WireError {
   NotAnArray
-  WrongArity(Int)
+  WrongArity(Int32)
   UnknownType(Double)
   MissingField(String)
   WrongFieldType(String)
@@ -14,34 +14,38 @@ pub(all) suberror WireError {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Call {
   id : String
   action : String
   payload : Json
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct CallResult {
   id : String
   payload : Json
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct CallError {
   id : String
   code : String
   description : String
   details : Json
-} derive(Debug, Eq)
+}
 
 ///|
 /// A parsed OCPP frame. The three shapes map to the three JSON-RPC message
 /// types OCPP allows.
+#derive(Debug, Eq)
 pub(all) enum Frame {
   Call(Call)
   Result(CallResult)
   Failure(CallError)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn parse(text : String) -> Frame raise WireError {

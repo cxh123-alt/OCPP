@@ -127,7 +127,7 @@ test "get diagnostics returns a file name" {
 }
 
 ///|
-fn local_list_call(id : String, version : Int) -> String {
+fn local_list_call(id : String, version : Int32) -> String {
   @wire.encode(
     @wire.Frame::Call({
       id,
@@ -609,7 +609,7 @@ test "tx profile overrides tx default and is capped by the station" {
 ///|
 fn list_frame(
   id : String,
-  version : Int,
+  version : Int32,
   update_type : String,
   entries : Array[Json],
 ) -> String {
@@ -669,7 +669,7 @@ fn profile_in_unit(
   purpose : String,
   limit : Double,
   unit : String,
-  phases : Int,
+  phases : Int32,
 ) -> @v16.ChargingProfile {
   {
     charging_profile_id: 10,

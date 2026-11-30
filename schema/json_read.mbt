@@ -41,7 +41,7 @@ pub fn get_bool(json : Json, key : String) -> Bool raise SchemaError {
 }
 
 ///|
-pub fn get_int(json : Json, key : String) -> Int raise SchemaError {
+pub fn get_int(json : Json, key : String) -> Int32 raise SchemaError {
   let fields = object_of(json)
   match fields.get(key) {
     Some(Json::Number(value, ..)) => value.to_int()
@@ -95,7 +95,7 @@ pub fn opt_string(json : Json, key : String) -> String? raise SchemaError {
 }
 
 ///|
-pub fn opt_int(json : Json, key : String) -> Int? raise SchemaError {
+pub fn opt_int(json : Json, key : String) -> Int32? raise SchemaError {
   let fields = object_of(json)
   match fields.get(key) {
     Some(Json::Number(value, ..)) => Some(value.to_int())

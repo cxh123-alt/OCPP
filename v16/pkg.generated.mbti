@@ -1,0 +1,499 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/v16"
+
+import {
+  "cxh123-alt/ocpp/schema",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn from_charge_point(String) -> Bool
+
+pub fn request_of(String, @json.Json) -> Request raise @schema.SchemaError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthorizationData {
+  id_tag : String
+  id_tag_info : IdTagInfo?
+}
+pub fn AuthorizationData::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn AuthorizationData::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Authorize {
+  id_tag : String
+}
+pub fn Authorize::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn Authorize::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuthorizeResponse {
+  id_tag_info : IdTagInfo
+}
+pub fn AuthorizeResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn AuthorizeResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BootNotification {
+  charge_point_model : String
+  charge_point_vendor : String
+  charge_point_serial_number : String?
+  firmware_version : String?
+  iccid : String?
+  imsi : String?
+  meter_serial_number : String?
+  meter_type : String?
+}
+pub fn BootNotification::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn BootNotification::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BootNotificationResponse {
+  status : @schema.RegistrationStatus
+  current_time : String
+  interval : Int32
+}
+pub fn BootNotificationResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn BootNotificationResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelReservation {
+  reservation_id : Int32
+}
+pub fn CancelReservation::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn CancelReservation::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CancelReservationResponse {
+  status : String
+}
+pub fn CancelReservationResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn CancelReservationResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeAvailability {
+  connector_id : Int32
+  kind : String
+}
+pub fn ChangeAvailability::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChangeAvailability::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeAvailabilityResponse {
+  status : String
+}
+pub fn ChangeAvailabilityResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChangeAvailabilityResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeConfiguration {
+  key : String
+  value : String
+}
+pub fn ChangeConfiguration::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChangeConfiguration::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChangeConfigurationResponse {
+  status : @schema.ConfigurationStatus
+}
+pub fn ChangeConfigurationResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChangeConfigurationResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChargingProfile {
+  charging_profile_id : Int32
+  transaction_id : Int32?
+  stack_level : Int32
+  charging_profile_purpose : String
+  charging_profile_kind : String
+  recurrency_kind : String?
+  valid_from : String?
+  valid_to : String?
+  charging_schedule : ChargingSchedule
+}
+pub fn ChargingProfile::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChargingProfile::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChargingSchedule {
+  duration : Int32?
+  start_schedule : String?
+  charging_rate_unit : String
+  charging_schedule_period : Array[ChargingSchedulePeriod]
+  min_charging_rate : Double?
+}
+pub fn ChargingSchedule::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChargingSchedule::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChargingSchedulePeriod {
+  start_period : Int32
+  limit : Double
+  number_phases : Int32?
+}
+pub fn ChargingSchedulePeriod::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ChargingSchedulePeriod::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClearCacheResponse {
+  status : String
+}
+pub fn ClearCacheResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ClearCacheResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClearChargingProfile {
+  id : Int32?
+  connector_id : Int32?
+  charging_profile_purpose : String?
+  stack_level : Int32?
+}
+pub fn ClearChargingProfile::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ClearChargingProfile::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClearChargingProfileResponse {
+  status : String
+}
+pub fn ClearChargingProfileResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ClearChargingProfileResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConfigurationKey {
+  key : String
+  is_readonly : Bool
+  value : String?
+}
+pub fn ConfigurationKey::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ConfigurationKey::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DataTransfer {
+  vendor_id : String
+  message_id : String?
+  data : String?
+}
+pub fn DataTransfer::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn DataTransfer::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DataTransferResponse {
+  status : String
+  data : String?
+}
+pub fn DataTransferResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn DataTransferResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DiagnosticsStatusNotification {
+  status : String
+}
+pub fn DiagnosticsStatusNotification::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn DiagnosticsStatusNotification::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FirmwareStatusNotification {
+  status : String
+}
+pub fn FirmwareStatusNotification::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn FirmwareStatusNotification::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetCompositeSchedule {
+  connector_id : Int32
+  duration : Int32
+  charging_rate_unit : String?
+}
+pub fn GetCompositeSchedule::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetCompositeSchedule::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetCompositeScheduleResponse {
+  status : String
+  schedule : ChargingSchedule?
+}
+pub fn GetCompositeScheduleResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetCompositeScheduleResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetConfiguration {
+  keys : Array[String]?
+}
+pub fn GetConfiguration::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetConfiguration::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetConfigurationResponse {
+  configuration_key : Array[ConfigurationKey]
+  unknown_key : Array[String]?
+}
+pub fn GetConfigurationResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetConfigurationResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetDiagnostics {
+  location : String?
+  retries : Int32?
+  retry_interval : Int32?
+  start_time : String?
+  stop_time : String?
+}
+pub fn GetDiagnostics::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetDiagnostics::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetDiagnosticsResponse {
+  file_name : String?
+}
+pub fn GetDiagnosticsResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetDiagnosticsResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GetLocalListVersionResponse {
+  list_version : Int32
+}
+pub fn GetLocalListVersionResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn GetLocalListVersionResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HeartbeatResponse {
+  current_time : String
+}
+pub fn HeartbeatResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn HeartbeatResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IdTagInfo {
+  status : @schema.AuthorizationStatus
+  expiry_date : String?
+  parent_id_tag : String?
+}
+pub fn IdTagInfo::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn IdTagInfo::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MeterValue {
+  timestamp : String
+  sampled_value : Array[SampledValue]
+}
+pub fn MeterValue::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn MeterValue::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MeterValues {
+  connector_id : Int32
+  transaction_id : Int32?
+  meter_value : Array[MeterValue]
+}
+pub fn MeterValues::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn MeterValues::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RemoteStartTransaction {
+  id_tag : String
+  connector_id : Int32?
+}
+pub fn RemoteStartTransaction::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn RemoteStartTransaction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RemoteStopTransaction {
+  transaction_id : Int32
+}
+pub fn RemoteStopTransaction::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn RemoteStopTransaction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RemoteTrigger {
+  requested_message : String
+}
+pub fn RemoteTrigger::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn RemoteTrigger::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Request {
+  BootNotification(BootNotification)
+  Heartbeat
+  Authorize(Authorize)
+  StartTransaction(StartTransaction)
+  StopTransaction(StopTransaction)
+  MeterValues(MeterValues)
+  StatusNotification(StatusNotification)
+  RemoteStartTransaction(RemoteStartTransaction)
+  RemoteStopTransaction(RemoteStopTransaction)
+  ChangeConfiguration(ChangeConfiguration)
+  GetConfiguration(GetConfiguration)
+  RemoteTrigger(RemoteTrigger)
+  GetDiagnostics(GetDiagnostics)
+  DiagnosticsStatusNotification(DiagnosticsStatusNotification)
+  FirmwareStatusNotification(FirmwareStatusNotification)
+  Reset(Reset)
+  ChangeAvailability(ChangeAvailability)
+  ClearCache
+  DataTransfer(DataTransfer)
+  UnlockConnector(UnlockConnector)
+  UpdateFirmware(UpdateFirmware)
+  GetLocalListVersion
+  SendLocalList(SendLocalList)
+  ReserveNow(ReserveNow)
+  CancelReservation(CancelReservation)
+  SetChargingProfile(SetChargingProfile)
+  ClearChargingProfile(ClearChargingProfile)
+  GetCompositeSchedule(GetCompositeSchedule)
+}
+pub fn Request::action(Self) -> String
+pub fn Request::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequestStatusResponse {
+  status : @schema.RequestStatus
+}
+pub fn RequestStatusResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn RequestStatusResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReserveNow {
+  connector_id : Int32
+  expiry_date : String
+  id_tag : String
+  reservation_id : Int32
+  parent_id_tag : String?
+}
+pub fn ReserveNow::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ReserveNow::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ReserveNowResponse {
+  status : String
+}
+pub fn ReserveNowResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn ReserveNowResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Reset {
+  kind : @schema.ResetKind
+}
+pub fn Reset::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn Reset::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SampledValue {
+  value : String
+  measurand : String?
+  context : String?
+  format : String?
+  unit : String?
+}
+pub fn SampledValue::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn SampledValue::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SendLocalList {
+  list_version : Int32
+  update_type : String
+  local_authorization_list : Array[AuthorizationData]?
+}
+pub fn SendLocalList::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn SendLocalList::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SendLocalListResponse {
+  status : String
+}
+pub fn SendLocalListResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn SendLocalListResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SetChargingProfile {
+  connector_id : Int32
+  cs_charging_profiles : ChargingProfile
+}
+pub fn SetChargingProfile::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn SetChargingProfile::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SetChargingProfileResponse {
+  status : String
+}
+pub fn SetChargingProfileResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn SetChargingProfileResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartTransaction {
+  connector_id : Int32
+  id_tag : String
+  meter_start : Int32
+  reservation_id : Int32?
+  timestamp : String
+}
+pub fn StartTransaction::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn StartTransaction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StartTransactionResponse {
+  transaction_id : Int32
+  id_tag_info : IdTagInfo
+}
+pub fn StartTransactionResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn StartTransactionResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StatusNotification {
+  connector_id : Int32
+  error_code : String
+  status : @schema.ConnectorStatus
+  timestamp : String?
+}
+pub fn StatusNotification::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn StatusNotification::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StopTransaction {
+  transaction_id : Int32
+  meter_stop : Int32
+  timestamp : String
+  reason : String?
+  transaction_data : Array[MeterValue]?
+}
+pub fn StopTransaction::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn StopTransaction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StopTransactionResponse {
+  id_tag_info : IdTagInfo?
+}
+pub fn StopTransactionResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn StopTransactionResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnlockConnector {
+  connector_id : Int32
+}
+pub fn UnlockConnector::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn UnlockConnector::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UnlockConnectorResponse {
+  status : String
+}
+pub fn UnlockConnectorResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn UnlockConnectorResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UpdateFirmware {
+  location : String
+  retrieve_date : String
+  retries : Int32?
+  retry_interval : Int32?
+}
+pub fn UpdateFirmware::from_json(@json.Json) -> Self raise @schema.SchemaError
+pub fn UpdateFirmware::to_json(Self) -> @json.Json
+
+// Type aliases
+
+// Traits

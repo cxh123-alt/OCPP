@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/sim"
+
+import {
+  "cxh123-alt/ocpp/station",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn run(@station.Version, Int32) -> Array[Exchange]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Exchange {
+  direction : String
+  action : String
+  text : String
+}
+
+// Type aliases
+
+// Traits

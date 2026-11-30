@@ -3,10 +3,11 @@
 // from a CLI, a test, or a real transport without changes.
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Session {
   cp : ChargePoint
   mut clock : @schema.ClockTime
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Session::new(cp : ChargePoint, clock : @schema.ClockTime) -> Session {
@@ -63,7 +64,7 @@ pub fn Session::status_frame(self : Session) -> String {
 pub fn Session::start_frame(
   self : Session,
   tag : String,
-  transaction_id : Int,
+  transaction_id : Int32,
 ) -> String {
   self.cp.begin_transaction(transaction_id)
   call_frame16(
@@ -79,7 +80,11 @@ pub fn Session::start_frame(
 }
 
 ///|
-pub fn Session::meter_frame(self : Session, wh : Int, seconds : Int) -> String {
+pub fn Session::meter_frame(
+  self : Session,
+  wh : Int32,
+  seconds : Int32,
+) -> String {
   self.cp.add_energy(wh)
   self.clock = self.clock.advance(seconds)
   let value = (self.cp.meter_wh.to_double() / 1000.0).to_string()
@@ -110,7 +115,7 @@ pub fn Session::meter_frame(self : Session, wh : Int, seconds : Int) -> String {
 pub fn Session::stop_frame(
   self : Session,
   reason : String,
-  seconds : Int,
+  seconds : Int32,
 ) -> String {
   self.cp.end_transaction()
   self.clock = self.clock.advance(seconds)

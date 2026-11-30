@@ -1,0 +1,77 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/wire"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const FORMATION_VIOLATION : String = "FormationViolation"
+
+pub const GENERIC_ERROR : String = "GenericError"
+
+pub const INTERNAL_ERROR : String = "InternalError"
+
+pub const NOT_IMPLEMENTED : String = "NotImplemented"
+
+pub const NOT_SUPPORTED : String = "NotSupported"
+
+pub const OCCURENCE_CONSTRAINT_VIOLATION : String = "OccurenceConstraintViolation"
+
+pub const PROPERTY_CONSTRAINT_VIOLATION : String = "PropertyConstraintViolation"
+
+pub const PROTOCOL_ERROR : String = "ProtocolError"
+
+pub const SECURITY_ERROR : String = "SecurityError"
+
+pub const TYPE_CONSTRAINT_VIOLATION : String = "TypeConstraintViolation"
+
+pub fn encode(Frame) -> String
+
+pub fn known_error_code(String) -> Bool
+
+pub fn parse(String) -> Frame raise WireError
+
+// Errors
+pub(all) suberror WireError {
+  NotAnArray
+  WrongArity(Int32)
+  UnknownType(Double)
+  MissingField(String)
+  WrongFieldType(String)
+  InvalidJson
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Call {
+  id : String
+  action : String
+  payload : @json.Json
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CallError {
+  id : String
+  code : String
+  description : String
+  details : @json.Json
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CallResult {
+  id : String
+  payload : @json.Json
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Frame {
+  Call(Call)
+  Result(CallResult)
+  Failure(CallError)
+}
+
+// Type aliases
+
+// Traits

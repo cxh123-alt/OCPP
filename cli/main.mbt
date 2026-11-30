@@ -32,7 +32,7 @@ fn demo(args : Array[String]) -> Unit {
 }
 
 ///|
-fn show(version : @station.Version, rounds : Int) -> Unit {
+fn show(version : @station.Version, rounds : Int32) -> Unit {
   println("OCPP " + version.label() + "   charge point CP-001")
   println("")
   let log = @sim.run(version, rounds)
@@ -92,7 +92,7 @@ fn soak(args : Array[String]) -> Unit {
 }
 
 ///|
-fn pad(text : String, width : Int) -> String {
+fn pad(text : String, width : Int32) -> String {
   let mut out = text
   while out.length() < width {
     out = out + " "
@@ -101,7 +101,7 @@ fn pad(text : String, width : Int) -> String {
 }
 
 ///|
-fn clip(text : String, width : Int) -> String {
+fn clip(text : String, width : Int32) -> String {
   if text.length() <= width {
     return text
   }
@@ -117,7 +117,7 @@ fn clip(text : String, width : Int) -> String {
 }
 
 ///|
-fn parse_int(text : String) -> Int? {
+fn parse_int(text : String) -> Int32? {
   let mut value = 0
   let mut seen = false
   for index in 0..<text.length() {

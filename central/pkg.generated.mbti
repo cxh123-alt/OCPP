@@ -1,0 +1,44 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/central"
+
+import {
+  "cxh123-alt/ocpp/schema",
+  "cxh123-alt/ocpp/v16",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct Central {
+  mut stations : Map[String, StationRecord]
+  mut next_transaction : Int32
+  mut clock : @schema.ClockTime
+  mut next_call : Int32
+}
+pub fn Central::command16(Self, @v16.Request) -> String
+pub fn Central::handle(Self, ProtocolVersion, String) -> Array[String]
+pub fn Central::new(@schema.ClockTime) -> Self
+pub fn Central::station_count(Self) -> Int32
+pub fn Central::transaction_count(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ProtocolVersion {
+  V16
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct StationRecord {
+  id : String
+  mut boots : Int32
+  mut authorizes : Int32
+  mut meters : Int32
+  mut transactions : Int32
+  mut last_status : String
+}
+
+// Type aliases
+
+// Traits

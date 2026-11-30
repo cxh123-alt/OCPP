@@ -20,7 +20,7 @@ pub fn number(value : Double) -> Json {
 }
 
 ///|
-pub fn integer(value : Int) -> Json {
+pub fn integer(value : Int32) -> Json {
   Json::number(value.to_double())
 }
 

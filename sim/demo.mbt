@@ -3,14 +3,15 @@
 // each other and makes the demo a plain function.
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Exchange {
   direction : String
   action : String
   text : String
-} derive(Debug, Eq)
+}
 
 ///|
-pub fn run(version : @station.Version, meter_rounds : Int) -> Array[Exchange] {
+pub fn run(version : @station.Version, meter_rounds : Int32) -> Array[Exchange] {
   let clock : @schema.ClockTime = {
     year: 2026,
     month: 11,

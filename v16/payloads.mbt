@@ -4,11 +4,12 @@
 // still send them.
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct IdTagInfo {
   status : @schema.AuthorizationStatus
   expiry_date : String?
   parent_id_tag : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn IdTagInfo::to_json(self : IdTagInfo) -> Json {
@@ -41,6 +42,7 @@ pub fn IdTagInfo::from_json(json : Json) -> IdTagInfo raise @schema.SchemaError 
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BootNotification {
   charge_point_model : String
   charge_point_vendor : String
@@ -50,7 +52,7 @@ pub(all) struct BootNotification {
   imsi : String?
   meter_serial_number : String?
   meter_type : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn BootNotification::to_json(self : BootNotification) -> Json {
@@ -86,11 +88,12 @@ pub fn BootNotification::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct BootNotificationResponse {
   status : @schema.RegistrationStatus
   current_time : String
-  interval : Int
-} derive(Debug, Eq)
+  interval : Int32
+}
 
 ///|
 pub fn BootNotificationResponse::to_json(
@@ -120,9 +123,10 @@ pub fn BootNotificationResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct HeartbeatResponse {
   current_time : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn HeartbeatResponse::to_json(self : HeartbeatResponse) -> Json {
@@ -137,9 +141,10 @@ pub fn HeartbeatResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Authorize {
   id_tag : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Authorize::to_json(self : Authorize) -> Json {
@@ -152,9 +157,10 @@ pub fn Authorize::from_json(json : Json) -> Authorize raise @schema.SchemaError 
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AuthorizeResponse {
   id_tag_info : IdTagInfo
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AuthorizeResponse::to_json(self : AuthorizeResponse) -> Json {
@@ -169,13 +175,14 @@ pub fn AuthorizeResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StartTransaction {
-  connector_id : Int
+  connector_id : Int32
   id_tag : String
-  meter_start : Int
-  reservation_id : Int?
+  meter_start : Int32
+  reservation_id : Int32?
   timestamp : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StartTransaction::to_json(self : StartTransaction) -> Json {
@@ -206,10 +213,11 @@ pub fn StartTransaction::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StartTransactionResponse {
-  transaction_id : Int
+  transaction_id : Int32
   id_tag_info : IdTagInfo
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StartTransactionResponse::to_json(
@@ -232,13 +240,14 @@ pub fn StartTransactionResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StopTransaction {
-  transaction_id : Int
-  meter_stop : Int
+  transaction_id : Int32
+  meter_stop : Int32
   timestamp : String
   reason : String?
   transaction_data : Array[MeterValue]?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StopTransaction::to_json(self : StopTransaction) -> Json {
@@ -292,9 +301,10 @@ fn meter_values_of(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StopTransactionResponse {
   id_tag_info : IdTagInfo?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StopTransactionResponse::to_json(self : StopTransactionResponse) -> Json {
@@ -320,13 +330,14 @@ pub fn StopTransactionResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SampledValue {
   value : String
   measurand : String?
   context : String?
   format : String?
   unit : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SampledValue::to_json(self : SampledValue) -> Json {
@@ -364,10 +375,11 @@ pub fn SampledValue::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MeterValue {
   timestamp : String
   sampled_value : Array[SampledValue]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MeterValue::to_json(self : MeterValue) -> Json {
@@ -394,11 +406,12 @@ pub fn MeterValue::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct MeterValues {
-  connector_id : Int
-  transaction_id : Int?
+  connector_id : Int32
+  transaction_id : Int32?
   meter_value : Array[MeterValue]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn MeterValues::to_json(self : MeterValues) -> Json {
@@ -434,12 +447,13 @@ pub fn MeterValues::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StatusNotification {
-  connector_id : Int
+  connector_id : Int32
   error_code : String
   status : @schema.ConnectorStatus
   timestamp : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn StatusNotification::to_json(self : StatusNotification) -> Json {
@@ -473,10 +487,11 @@ pub fn StatusNotification::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RemoteStartTransaction {
   id_tag : String
-  connector_id : Int?
-} derive(Debug, Eq)
+  connector_id : Int32?
+}
 
 ///|
 pub fn RemoteStartTransaction::to_json(self : RemoteStartTransaction) -> Json {
@@ -499,9 +514,10 @@ pub fn RemoteStartTransaction::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RemoteStopTransaction {
-  transaction_id : Int
-} derive(Debug, Eq)
+  transaction_id : Int32
+}
 
 ///|
 pub fn RemoteStopTransaction::to_json(self : RemoteStopTransaction) -> Json {
@@ -516,9 +532,10 @@ pub fn RemoteStopTransaction::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Reset {
   kind : @schema.ResetKind
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Reset::to_json(self : Reset) -> Json {
@@ -536,9 +553,10 @@ pub fn Reset::from_json(json : Json) -> Reset raise @schema.SchemaError {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RequestStatusResponse {
   status : @schema.RequestStatus
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RequestStatusResponse::to_json(self : RequestStatusResponse) -> Json {
@@ -570,10 +588,11 @@ fn push_opt(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChangeConfiguration {
   key : String
   value : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChangeConfiguration::to_json(self : ChangeConfiguration) -> Json {
@@ -594,11 +613,12 @@ pub fn ChangeConfiguration::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ConfigurationKey {
   key : String
   is_readonly : Bool
   value : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ConfigurationKey::to_json(self : ConfigurationKey) -> Json {
@@ -625,9 +645,10 @@ pub fn ConfigurationKey::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetConfiguration {
   keys : Array[String]?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetConfiguration::to_json(self : GetConfiguration) -> Json {
@@ -666,10 +687,11 @@ pub fn GetConfiguration::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetConfigurationResponse {
   configuration_key : Array[ConfigurationKey]
   unknown_key : Array[String]?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetConfigurationResponse::to_json(
@@ -721,9 +743,10 @@ pub fn GetConfigurationResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct RemoteTrigger {
   requested_message : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RemoteTrigger::to_json(self : RemoteTrigger) -> Json {
@@ -738,9 +761,10 @@ pub fn RemoteTrigger::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChangeConfigurationResponse {
   status : @schema.ConfigurationStatus
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChangeConfigurationResponse::to_json(
@@ -762,13 +786,14 @@ pub fn ChangeConfigurationResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetDiagnostics {
   location : String?
-  retries : Int?
-  retry_interval : Int?
+  retries : Int32?
+  retry_interval : Int32?
   start_time : String?
   stop_time : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetDiagnostics::to_json(self : GetDiagnostics) -> Json {
@@ -810,9 +835,10 @@ pub fn GetDiagnostics::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetDiagnosticsResponse {
   file_name : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetDiagnosticsResponse::to_json(self : GetDiagnosticsResponse) -> Json {
@@ -832,9 +858,10 @@ pub fn GetDiagnosticsResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct DiagnosticsStatusNotification {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DiagnosticsStatusNotification::to_json(
@@ -851,9 +878,10 @@ pub fn DiagnosticsStatusNotification::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct FirmwareStatusNotification {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn FirmwareStatusNotification::to_json(
@@ -870,10 +898,11 @@ pub fn FirmwareStatusNotification::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChangeAvailability {
-  connector_id : Int
+  connector_id : Int32
   kind : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChangeAvailability::to_json(self : ChangeAvailability) -> Json {
@@ -894,9 +923,10 @@ pub fn ChangeAvailability::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChangeAvailabilityResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChangeAvailabilityResponse::to_json(
@@ -913,9 +943,10 @@ pub fn ChangeAvailabilityResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ClearCacheResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ClearCacheResponse::to_json(self : ClearCacheResponse) -> Json {
@@ -930,11 +961,12 @@ pub fn ClearCacheResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct DataTransfer {
   vendor_id : String
   message_id : String?
   data : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DataTransfer::to_json(self : DataTransfer) -> Json {
@@ -964,10 +996,11 @@ pub fn DataTransfer::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct DataTransferResponse {
   status : String
   data : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn DataTransferResponse::to_json(self : DataTransferResponse) -> Json {
@@ -990,9 +1023,10 @@ pub fn DataTransferResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct UnlockConnector {
-  connector_id : Int
-} derive(Debug, Eq)
+  connector_id : Int32
+}
 
 ///|
 pub fn UnlockConnector::to_json(self : UnlockConnector) -> Json {
@@ -1007,9 +1041,10 @@ pub fn UnlockConnector::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct UnlockConnectorResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn UnlockConnectorResponse::to_json(self : UnlockConnectorResponse) -> Json {
@@ -1024,12 +1059,13 @@ pub fn UnlockConnectorResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct UpdateFirmware {
   location : String
   retrieve_date : String
-  retries : Int?
-  retry_interval : Int?
-} derive(Debug, Eq)
+  retries : Int32?
+  retry_interval : Int32?
+}
 
 ///|
 pub fn UpdateFirmware::to_json(self : UpdateFirmware) -> Json {
@@ -1061,9 +1097,10 @@ pub fn UpdateFirmware::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetLocalListVersionResponse {
-  list_version : Int
-} derive(Debug, Eq)
+  list_version : Int32
+}
 
 ///|
 pub fn GetLocalListVersionResponse::to_json(
@@ -1080,10 +1117,11 @@ pub fn GetLocalListVersionResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AuthorizationData {
   id_tag : String
   id_tag_info : IdTagInfo?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AuthorizationData::to_json(self : AuthorizationData) -> Json {
@@ -1109,11 +1147,12 @@ pub fn AuthorizationData::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SendLocalList {
-  list_version : Int
+  list_version : Int32
   update_type : String
   local_authorization_list : Array[AuthorizationData]?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SendLocalList::to_json(self : SendLocalList) -> Json {
@@ -1150,9 +1189,10 @@ pub fn SendLocalList::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SendLocalListResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SendLocalListResponse::to_json(self : SendLocalListResponse) -> Json {
@@ -1167,13 +1207,14 @@ pub fn SendLocalListResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ReserveNow {
-  connector_id : Int
+  connector_id : Int32
   expiry_date : String
   id_tag : String
-  reservation_id : Int
+  reservation_id : Int32
   parent_id_tag : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReserveNow::to_json(self : ReserveNow) -> Json {
@@ -1204,9 +1245,10 @@ pub fn ReserveNow::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ReserveNowResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ReserveNowResponse::to_json(self : ReserveNowResponse) -> Json {
@@ -1221,9 +1263,10 @@ pub fn ReserveNowResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct CancelReservation {
-  reservation_id : Int
-} derive(Debug, Eq)
+  reservation_id : Int32
+}
 
 ///|
 pub fn CancelReservation::to_json(self : CancelReservation) -> Json {
@@ -1238,11 +1281,12 @@ pub fn CancelReservation::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChargingSchedulePeriod {
-  start_period : Int
+  start_period : Int32
   limit : Double
-  number_phases : Int?
-} derive(Debug, Eq)
+  number_phases : Int32?
+}
 
 ///|
 pub fn ChargingSchedulePeriod::to_json(self : ChargingSchedulePeriod) -> Json {
@@ -1269,13 +1313,14 @@ pub fn ChargingSchedulePeriod::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChargingSchedule {
-  duration : Int?
+  duration : Int32?
   start_schedule : String?
   charging_rate_unit : String
   charging_schedule_period : Array[ChargingSchedulePeriod]
   min_charging_rate : Double?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChargingSchedule::to_json(self : ChargingSchedule) -> Json {
@@ -1317,17 +1362,18 @@ pub fn ChargingSchedule::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChargingProfile {
-  charging_profile_id : Int
-  transaction_id : Int?
-  stack_level : Int
+  charging_profile_id : Int32
+  transaction_id : Int32?
+  stack_level : Int32
   charging_profile_purpose : String
   charging_profile_kind : String
   recurrency_kind : String?
   valid_from : String?
   valid_to : String?
   charging_schedule : ChargingSchedule
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChargingProfile::to_json(self : ChargingProfile) -> Json {
@@ -1377,10 +1423,11 @@ pub fn ChargingProfile::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SetChargingProfile {
-  connector_id : Int
+  connector_id : Int32
   cs_charging_profiles : ChargingProfile
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SetChargingProfile::to_json(self : SetChargingProfile) -> Json {
@@ -1403,9 +1450,10 @@ pub fn SetChargingProfile::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct SetChargingProfileResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn SetChargingProfileResponse::to_json(
@@ -1422,12 +1470,13 @@ pub fn SetChargingProfileResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ClearChargingProfile {
-  id : Int?
-  connector_id : Int?
+  id : Int32?
+  connector_id : Int32?
   charging_profile_purpose : String?
-  stack_level : Int?
-} derive(Debug, Eq)
+  stack_level : Int32?
+}
 
 ///|
 pub fn ClearChargingProfile::to_json(self : ClearChargingProfile) -> Json {
@@ -1464,9 +1513,10 @@ pub fn ClearChargingProfile::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ClearChargingProfileResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ClearChargingProfileResponse::to_json(
@@ -1483,11 +1533,12 @@ pub fn ClearChargingProfileResponse::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetCompositeSchedule {
-  connector_id : Int
-  duration : Int
+  connector_id : Int32
+  duration : Int32
   charging_rate_unit : String?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetCompositeSchedule::to_json(self : GetCompositeSchedule) -> Json {
@@ -1514,10 +1565,11 @@ pub fn GetCompositeSchedule::from_json(
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct GetCompositeScheduleResponse {
   status : String
   schedule : ChargingSchedule?
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn GetCompositeScheduleResponse::to_json(
@@ -1556,9 +1608,10 @@ fn opt_object(json : Json, key : String) -> Json? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct CancelReservationResponse {
   status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn CancelReservationResponse::to_json(

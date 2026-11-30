@@ -1,0 +1,136 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/schema"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn authorization_status(String) -> AuthorizationStatus?
+
+pub fn boolean(Bool) -> @json.Json
+
+pub fn configuration_status(String) -> ConfigurationStatus?
+
+pub fn connector_status(String) -> ConnectorStatus?
+
+pub fn empty() -> @json.Json
+
+pub fn get_array(@json.Json, String) -> Array[@json.Json] raise SchemaError
+
+pub fn get_bool(@json.Json, String) -> Bool raise SchemaError
+
+pub fn get_double(@json.Json, String) -> Double raise SchemaError
+
+pub fn get_int(@json.Json, String) -> Int32 raise SchemaError
+
+pub fn get_object(@json.Json, String) -> @json.Json raise SchemaError
+
+pub fn get_string(@json.Json, String) -> String raise SchemaError
+
+pub fn integer(Int32) -> @json.Json
+
+pub fn number(Double) -> @json.Json
+
+pub fn obj(Array[(String, @json.Json)]) -> @json.Json
+
+pub fn object_of(@json.Json) -> Map[String, @json.Json] raise SchemaError
+
+pub fn opt_array(@json.Json, String) -> Array[@json.Json]? raise SchemaError
+
+pub fn opt_bool(@json.Json, String) -> Bool? raise SchemaError
+
+pub fn opt_double(@json.Json, String) -> Double? raise SchemaError
+
+pub fn opt_int(@json.Json, String) -> Int32? raise SchemaError
+
+pub fn opt_string(@json.Json, String) -> String? raise SchemaError
+
+pub fn registration_status(String) -> RegistrationStatus?
+
+pub fn request_status(String) -> RequestStatus?
+
+pub fn reset_kind(String) -> ResetKind?
+
+pub fn text(String) -> @json.Json
+
+// Errors
+pub(all) suberror SchemaError {
+  NotAnObject
+  MissingField(String)
+  WrongType(String)
+  UnknownCode(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum AuthorizationStatus {
+  Accepted
+  Blocked
+  Expired
+  Invalid
+  ConcurrentTx
+}
+pub fn AuthorizationStatus::code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ClockTime {
+  year : Int32
+  month : Int32
+  day : Int32
+  hour : Int32
+  minute : Int32
+  second : Int32
+}
+pub fn ClockTime::advance(Self, Int32) -> Self
+pub fn ClockTime::iso(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConfigurationStatus {
+  Accepted
+  Rejected
+  RebootRequired
+  NotSupported
+}
+pub fn ConfigurationStatus::code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConnectorStatus {
+  Available
+  Preparing
+  Charging
+  SuspendedEVSE
+  SuspendedEV
+  Finishing
+  Reserved
+  Unavailable
+  Faulted
+}
+pub fn ConnectorStatus::code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RegistrationStatus {
+  Accepted
+  Pending
+  Rejected
+}
+pub fn RegistrationStatus::code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestStatus {
+  Accepted
+  Rejected
+}
+pub fn RequestStatus::code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ResetKind {
+  Soft
+  Hard
+}
+pub fn ResetKind::code(Self) -> String
+
+// Type aliases
+
+// Traits

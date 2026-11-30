@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/transport"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn relay(Mailbox, Mailbox) -> Bool
+
+pub fn relay_all(Mailbox, Mailbox) -> Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Correlator {
+  mut calls : Array[PendingCall]
+}
+pub fn Correlator::accept(Self, String, Int32) -> PendingCall?
+pub fn Correlator::expect(Self, String, String, Int32, Int32) -> Unit
+pub fn Correlator::expired(Self, Int32) -> Array[String]
+pub fn Correlator::new() -> Self
+pub fn Correlator::size(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Mailbox {
+  mut pending : Array[String]
+  mut delivered : Int32
+}
+pub fn Mailbox::delivered_count(Self) -> Int32
+pub fn Mailbox::new() -> Self
+pub fn Mailbox::pending_count(Self) -> Int32
+pub fn Mailbox::post(Self, String) -> Unit
+pub fn Mailbox::take(Self) -> String?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PendingCall {
+  id : String
+  action : String
+  deadline : Int32
+}
+
+// Type aliases
+
+// Traits

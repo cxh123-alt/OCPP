@@ -5,16 +5,18 @@
 
 ///|
 /// One request that has been sent and is waiting for its response.
+#derive(Debug, Eq)
 pub(all) struct PendingCall {
   id : String
   action : String
-  deadline : Int
-} derive(Debug, Eq)
+  deadline : Int32
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Correlator {
   mut calls : Array[PendingCall]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Correlator::new() -> Correlator {
@@ -28,8 +30,8 @@ pub fn Correlator::expect(
   self : Correlator,
   id : String,
   action : String,
-  now : Int,
-  timeout : Int,
+  now : Int32,
+  timeout : Int32,
 ) -> Unit {
   self.calls.push({ id, action, deadline: now + timeout, })
 }
@@ -40,7 +42,7 @@ pub fn Correlator::expect(
 pub fn Correlator::accept(
   self : Correlator,
   id : String,
-  now : Int,
+  now : Int32,
 ) -> PendingCall? {
   let mut found : PendingCall? = None
   let rest : Array[PendingCall] = []
@@ -59,7 +61,7 @@ pub fn Correlator::accept(
 
 ///|
 /// Remove and return the ids whose deadline has passed.
-pub fn Correlator::expired(self : Correlator, now : Int) -> Array[String] {
+pub fn Correlator::expired(self : Correlator, now : Int32) -> Array[String] {
   let kept : Array[PendingCall] = []
   let gone : Array[String] = []
   for call in self.calls {
@@ -74,6 +76,6 @@ pub fn Correlator::expired(self : Correlator, now : Int) -> Array[String] {
 }
 
 ///|
-pub fn Correlator::size(self : Correlator) -> Int {
+pub fn Correlator::size(self : Correlator) -> Int32 {
   self.calls.length()
 }

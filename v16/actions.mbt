@@ -3,6 +3,7 @@
 // request that arrives from the wrong side before decoding it.
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum Request {
   BootNotification(BootNotification)
   Heartbeat
@@ -32,7 +33,7 @@ pub(all) enum Request {
   SetChargingProfile(SetChargingProfile)
   ClearChargingProfile(ClearChargingProfile)
   GetCompositeSchedule(GetCompositeSchedule)
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Request::action(self : Request) -> String {

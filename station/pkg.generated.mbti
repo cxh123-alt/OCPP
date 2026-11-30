@@ -1,0 +1,114 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "cxh123-alt/ocpp/station"
+
+import {
+  "cxh123-alt/ocpp/schema",
+  "cxh123-alt/ocpp/v16",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ChargePoint {
+  id : String
+  vendor : String
+  model : String
+  version : Version
+  mut serial : Int32
+  mut connector : @schema.ConnectorStatus
+  mut transaction_16 : Int32?
+  mut meter_wh : Int32
+  mut local_list_version : Int32
+  mut local_list : Array[String]
+  mut voltage : Double
+  mut reservations : Array[(Int32, String, Int32)]
+  mut profiles : Array[(Int32, @v16.ChargingProfile)]
+  mut config : Array[(String, String)]
+  readonly_keys : Array[String]
+  mut auth_cache : Array[String]
+  mut firmware : (String, String)?
+  mut firmware_retries : Int32?
+  mut firmware_retry_interval : Int32?
+  mut diagnostics_location : String?
+  mut diagnostics_retries : Int32?
+  mut diagnostics_start : String?
+  mut diagnostics_stop : String?
+  mut firmware_status : String
+  mut diagnostics_status : String
+  mut vendors : Array[String]
+  mut message_routes : Array[(String, String)]
+  mut last_trigger : String?
+  mut booted : Bool
+}
+pub fn ChargePoint::add_energy(Self, Int32) -> Unit
+pub fn ChargePoint::apply_local_list(Self, Int32, Array[(String, Bool)], String) -> String
+pub fn ChargePoint::begin_transaction(Self, Int32) -> Unit
+pub fn ChargePoint::cache_size(Self) -> Int32
+pub fn ChargePoint::cache_tag(Self, String) -> Unit
+pub fn ChargePoint::cancel_reservation(Self, Int32) -> Bool
+pub fn ChargePoint::clear_cache(Self) -> Unit
+pub fn ChargePoint::clear_profiles(Self, Int32?, Int32?, String?, Int32?) -> Int32
+pub fn ChargePoint::composite_schedule(Self, Int32, String, Int32) -> @v16.ChargingSchedule?
+pub fn ChargePoint::composite_schedule_with_unit(Self, Int32, String, Int32, String?) -> @v16.ChargingSchedule?
+pub fn ChargePoint::config(Self) -> Array[(String, String)]
+pub fn ChargePoint::data_transfer(Self, String, String?) -> String
+pub fn ChargePoint::diagnostics_location(Self) -> String?
+pub fn ChargePoint::diagnostics_status(Self) -> String
+pub fn ChargePoint::end_transaction(Self) -> Unit
+pub fn ChargePoint::firmware(Self) -> (String, String)?
+pub fn ChargePoint::firmware_retries(Self) -> Int32?
+pub fn ChargePoint::firmware_status(Self) -> String
+pub fn ChargePoint::is_charging(Self) -> Bool
+pub fn ChargePoint::is_readonly(Self, String) -> Bool
+pub fn ChargePoint::last_trigger(Self) -> String?
+pub fn ChargePoint::local_list_version(Self) -> Int32
+pub fn ChargePoint::new(String, Version) -> Self
+pub fn ChargePoint::profile_count(Self) -> Int32
+pub fn ChargePoint::register_message(Self, String, String) -> Unit
+pub fn ChargePoint::register_vendor(Self, String) -> Unit
+pub fn ChargePoint::release_expired(Self, String) -> Int32
+pub fn ChargePoint::reservation_count(Self) -> Int32
+pub fn ChargePoint::reserve(Self, Int32, String, Int32) -> String
+pub fn ChargePoint::reset(Self) -> Unit
+pub fn ChargePoint::set_available(Self, Bool) -> Unit
+pub fn ChargePoint::set_config(Self, String, String) -> String
+pub fn ChargePoint::set_diagnostics_status(Self, String) -> Unit
+pub fn ChargePoint::set_firmware_status(Self, String) -> Unit
+pub fn ChargePoint::set_profile(Self, Int32, @v16.ChargingProfile) -> Unit
+pub fn ChargePoint::set_voltage(Self, Double) -> Unit
+pub fn ChargePoint::store_diagnostics(Self, String?, Int32?, String?, String?) -> Unit
+pub fn ChargePoint::store_firmware(Self, String, String, Int32?, Int32?) -> Unit
+pub fn ChargePoint::transaction_label(Self) -> String
+pub fn ChargePoint::trigger(Self, String) -> Unit
+pub fn ChargePoint::unlock(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Session {
+  cp : ChargePoint
+  mut clock : @schema.ClockTime
+}
+pub fn Session::authorize_frame(Self, String) -> String
+pub fn Session::boot_frame(Self) -> String
+pub fn Session::diagnostics_status_frame(Self, String) -> String
+pub fn Session::firmware_status_frame(Self, String) -> String
+pub fn Session::handle(Self, String) -> Array[String]
+pub fn Session::heartbeat_frame(Self) -> String
+pub fn Session::meter_frame(Self, Int32, Int32) -> String
+pub fn Session::new(ChargePoint, @schema.ClockTime) -> Self
+pub fn Session::start_frame(Self, String, Int32) -> String
+pub fn Session::status_frame(Self) -> String
+pub fn Session::stop_frame(Self, String, Int32) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Version {
+  V16
+}
+pub fn Version::label(Self) -> String
+
+// Type aliases
+
+// Traits

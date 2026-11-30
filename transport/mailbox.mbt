@@ -4,10 +4,11 @@
 
 ///|
 /// A FIFO of frames in one direction.
+#derive(Debug, Eq)
 pub(all) struct Mailbox {
   mut pending : Array[String]
-  mut delivered : Int
-} derive(Debug, Eq)
+  mut delivered : Int32
+}
 
 ///|
 pub fn Mailbox::new() -> Mailbox {
@@ -35,12 +36,12 @@ pub fn Mailbox::take(self : Mailbox) -> String? {
 }
 
 ///|
-pub fn Mailbox::pending_count(self : Mailbox) -> Int {
+pub fn Mailbox::pending_count(self : Mailbox) -> Int32 {
   self.pending.length()
 }
 
 ///|
-pub fn Mailbox::delivered_count(self : Mailbox) -> Int {
+pub fn Mailbox::delivered_count(self : Mailbox) -> Int32 {
   self.delivered
 }
 
@@ -58,7 +59,7 @@ pub fn relay(from : Mailbox, to : Mailbox) -> Bool {
 
 ///|
 /// Drain `from` into `to`, returning how many frames moved.
-pub fn relay_all(from : Mailbox, to : Mailbox) -> Int {
+pub fn relay_all(from : Mailbox, to : Mailbox) -> Int32 {
   let mut moved = 0
   while relay(from, to) {
     moved = moved + 1

@@ -3,9 +3,10 @@
 // way round.
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum Version {
   V16
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Version::label(self : Version) -> String {
@@ -15,28 +16,29 @@ pub fn Version::label(self : Version) -> String {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct ChargePoint {
   id : String
   vendor : String
   model : String
   version : Version
-  mut serial : Int
+  mut serial : Int32
   mut connector : @schema.ConnectorStatus
-  mut transaction_16 : Int?
-  mut meter_wh : Int
-  mut local_list_version : Int
+  mut transaction_16 : Int32?
+  mut meter_wh : Int32
+  mut local_list_version : Int32
   mut local_list : Array[String]
   mut voltage : Double
-  mut reservations : Array[(Int, String, Int)]
-  mut profiles : Array[(Int, @v16.ChargingProfile)]
+  mut reservations : Array[(Int32, String, Int32)]
+  mut profiles : Array[(Int32, @v16.ChargingProfile)]
   mut config : Array[(String, String)]
   readonly_keys : Array[String]
   mut auth_cache : Array[String]
   mut firmware : (String, String)?
-  mut firmware_retries : Int?
-  mut firmware_retry_interval : Int?
+  mut firmware_retries : Int32?
+  mut firmware_retry_interval : Int32?
   mut diagnostics_location : String?
-  mut diagnostics_retries : Int?
+  mut diagnostics_retries : Int32?
   mut diagnostics_start : String?
   mut diagnostics_stop : String?
   mut firmware_status : String
@@ -45,7 +47,7 @@ pub(all) struct ChargePoint {
   mut message_routes : Array[(String, String)]
   mut last_trigger : String?
   mut booted : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ChargePoint::new(id : String, version : Version) -> ChargePoint {
@@ -86,7 +88,7 @@ pub fn ChargePoint::new(id : String, version : Version) -> ChargePoint {
 }
 
 ///|
-fn ChargePoint::next_serial(self : ChargePoint) -> Int {
+fn ChargePoint::next_serial(self : ChargePoint) -> Int32 {
   self.serial = self.serial + 1
   self.serial
 }
@@ -111,7 +113,7 @@ pub fn ChargePoint::transaction_label(self : ChargePoint) -> String {
 }
 
 ///|
-pub fn ChargePoint::begin_transaction(self : ChargePoint, id : Int) -> Unit {
+pub fn ChargePoint::begin_transaction(self : ChargePoint, id : Int32) -> Unit {
   self.transaction_16 = Some(id)
   self.connector = @schema.ConnectorStatus::Charging
 }
@@ -122,7 +124,7 @@ pub fn ChargePoint::end_transaction(self : ChargePoint) -> Unit {
 }
 
 ///|
-pub fn ChargePoint::add_energy(self : ChargePoint, wh : Int) -> Unit {
+pub fn ChargePoint::add_energy(self : ChargePoint, wh : Int32) -> Unit {
   self.meter_wh = self.meter_wh + wh
 }
 
@@ -132,7 +134,7 @@ pub fn ChargePoint::add_energy(self : ChargePoint, wh : Int) -> Unit {
 /// stored one is refused with VersionMismatch.
 pub fn ChargePoint::apply_local_list(
   self : ChargePoint,
-  version : Int,
+  version : Int32,
   entries : Array[(String, Bool)],
   update_type : String,
 ) -> String {
@@ -183,7 +185,7 @@ pub fn ChargePoint::set_voltage(self : ChargePoint, voltage : Double) -> Unit {
 }
 
 ///|
-pub fn ChargePoint::local_list_version(self : ChargePoint) -> Int {
+pub fn ChargePoint::local_list_version(self : ChargePoint) -> Int32 {
   self.local_list_version
 }
 
@@ -192,9 +194,9 @@ pub fn ChargePoint::local_list_version(self : ChargePoint) -> Int {
 /// reports Occupied instead of accepting a second reservation.
 pub fn ChargePoint::reserve(
   self : ChargePoint,
-  id : Int,
+  id : Int32,
   expiry : String,
-  connector_id : Int,
+  connector_id : Int32,
 ) -> String {
   match self.connector {
     @schema.ConnectorStatus::Available => ()
@@ -212,8 +214,8 @@ pub fn ChargePoint::reserve(
 }
 
 ///|
-pub fn ChargePoint::cancel_reservation(self : ChargePoint, id : Int) -> Bool {
-  let kept : Array[(Int, String, Int)] = []
+pub fn ChargePoint::cancel_reservation(self : ChargePoint, id : Int32) -> Bool {
+  let kept : Array[(Int32, String, Int32)] = []
   let mut found = false
   for item in self.reservations {
     if item.0 == id {
@@ -227,15 +229,15 @@ pub fn ChargePoint::cancel_reservation(self : ChargePoint, id : Int) -> Bool {
 }
 
 ///|
-pub fn ChargePoint::reservation_count(self : ChargePoint) -> Int {
+pub fn ChargePoint::reservation_count(self : ChargePoint) -> Int32 {
   self.reservations.length()
 }
 
 ///|
 /// Release reservations whose expiry is in the past. Hosts can call this on a
 /// timer; ReserveNow also calls it before accepting a new reservation.
-pub fn ChargePoint::release_expired(self : ChargePoint, now : String) -> Int {
-  let kept : Array[(Int, String, Int)] = []
+pub fn ChargePoint::release_expired(self : ChargePoint, now : String) -> Int32 {
+  let kept : Array[(Int32, String, Int32)] = []
   let mut removed = 0
   for item in self.reservations {
     if item.1 <= now {
@@ -251,7 +253,7 @@ pub fn ChargePoint::release_expired(self : ChargePoint, now : String) -> Int {
 ///|
 pub fn ChargePoint::set_profile(
   self : ChargePoint,
-  connector_id : Int,
+  connector_id : Int32,
   profile : @v16.ChargingProfile,
 ) -> Unit {
   self.profiles.push((connector_id, profile))
@@ -262,12 +264,12 @@ pub fn ChargePoint::set_profile(
 /// profile; the return value is the number removed.
 pub fn ChargePoint::clear_profiles(
   self : ChargePoint,
-  id : Int?,
-  connector_id : Int?,
+  id : Int32?,
+  connector_id : Int32?,
   purpose : String?,
-  stack_level : Int?,
-) -> Int {
-  let kept : Array[(Int, @v16.ChargingProfile)] = []
+  stack_level : Int32?,
+) -> Int32 {
+  let kept : Array[(Int32, @v16.ChargingProfile)] = []
   let mut removed = 0
   for item in self.profiles {
     let profile = item.1
@@ -308,9 +310,9 @@ pub fn ChargePoint::clear_profiles(
 /// to the lower profile, so the returned periods contain the fallback.
 pub fn ChargePoint::composite_schedule_with_unit(
   self : ChargePoint,
-  connector_id : Int,
+  connector_id : Int32,
   now : String,
-  duration : Int,
+  duration : Int32,
   requested_unit : String?,
 ) -> @v16.ChargingSchedule? {
   let now_epoch = match parse_iso(now) {
@@ -321,7 +323,7 @@ pub fn ChargePoint::composite_schedule_with_unit(
     return None
   }
   let horizon = now_epoch + duration
-  let points : Array[Int] = [0, duration]
+  let points : Array[Int32] = [0, duration]
   for item in self.profiles {
     if item.0 == connector_id {
       let profile = item.1
@@ -462,9 +464,9 @@ pub fn ChargePoint::composite_schedule_with_unit(
 ///|
 pub fn ChargePoint::composite_schedule(
   self : ChargePoint,
-  connector_id : Int,
+  connector_id : Int32,
   now : String,
-  duration : Int,
+  duration : Int32,
 ) -> @v16.ChargingSchedule? {
   self.composite_schedule_with_unit(connector_id, now, duration, None)
 }
@@ -474,10 +476,10 @@ pub fn ChargePoint::composite_schedule(
 /// stored on connector 0; transaction profiles are stored per connector.
 fn ChargePoint::select_profile(
   self : ChargePoint,
-  connector_id : Int,
+  connector_id : Int32,
   purpose : String,
-  at : Int,
-  now_epoch : Int,
+  at : Int32,
+  now_epoch : Int32,
 ) -> @v16.ChargingProfile? {
   let mut best : @v16.ChargingProfile? = None
   for item in self.profiles {
@@ -516,9 +518,9 @@ fn ChargePoint::select_profile(
 /// that instant. Recurring profiles repeat daily or weekly from startSchedule.
 fn schedule_offset(
   profile : @v16.ChargingProfile,
-  at : Int,
-  now_epoch : Int,
-) -> Int? {
+  at : Int32,
+  now_epoch : Int32,
+) -> Int32? {
   let explicit_start = match profile.charging_schedule.start_schedule {
     Some(value) => parse_iso(value)
     None => None
@@ -569,8 +571,8 @@ fn schedule_offset(
 ///|
 fn profile_covers(
   profile : @v16.ChargingProfile,
-  at : Int,
-  now_epoch : Int,
+  at : Int32,
+  now_epoch : Int32,
 ) -> Bool {
   let from_ok = match profile.valid_from {
     Some(value) =>
@@ -594,8 +596,8 @@ fn profile_covers(
 ///|
 fn current_at(
   profile : @v16.ChargingProfile,
-  at : Int,
-  now_epoch : Int,
+  at : Int32,
+  now_epoch : Int32,
   voltage : Double,
 ) -> Double? {
   match limit_at(profile, at, now_epoch) {
@@ -612,8 +614,8 @@ fn current_at(
 ///|
 fn min_current_at(
   profile : @v16.ChargingProfile,
-  at : Int,
-  now_epoch : Int,
+  at : Int32,
+  now_epoch : Int32,
   voltage : Double,
 ) -> Double? {
   match profile.charging_schedule.min_charging_rate {
@@ -628,7 +630,11 @@ fn min_current_at(
 }
 
 ///|
-fn phases_at(profile : @v16.ChargingProfile, at : Int, now_epoch : Int) -> Int {
+fn phases_at(
+  profile : @v16.ChargingProfile,
+  at : Int32,
+  now_epoch : Int32,
+) -> Int32 {
   let offset = match schedule_offset(profile, at, now_epoch) {
     Some(value) => value
     None => 0
@@ -648,8 +654,8 @@ fn phases_at(profile : @v16.ChargingProfile, at : Int, now_epoch : Int) -> Int {
 ///|
 fn limit_at(
   profile : @v16.ChargingProfile,
-  at : Int,
-  now_epoch : Int,
+  at : Int32,
+  now_epoch : Int32,
 ) -> Double? {
   let offset = match schedule_offset(profile, at, now_epoch) {
     Some(value) => value
@@ -665,8 +671,8 @@ fn limit_at(
 }
 
 ///|
-fn unique_sorted(values : Array[Int]) -> Array[Int] {
-  let result : Array[Int] = []
+fn unique_sorted(values : Array[Int32]) -> Array[Int32] {
+  let result : Array[Int32] = []
   for value in values {
     let mut duplicate = false
     for existing in result {
@@ -693,18 +699,18 @@ fn unique_sorted(values : Array[Int]) -> Array[Int] {
 }
 
 ///|
-fn parse_iso(text : String) -> Int? {
+fn parse_iso(text : String) -> Int32? {
   let length = text.length()
   if length != 20 && length != 25 {
     return None
   }
-  let ch = fn(index : Int) -> Int? {
+  let ch = fn(index : Int32) -> Int32? {
     match text.get_char(index) {
       Some(value) => Some(value.to_int())
       None => None
     }
   }
-  let digit = fn(index : Int) -> Int? {
+  let digit = fn(index : Int32) -> Int32? {
     match ch(index) {
       Some(code) =>
         if code >= 48 && code <= 57 {
@@ -715,7 +721,7 @@ fn parse_iso(text : String) -> Int? {
       None => None
     }
   }
-  let two = fn(index : Int) -> Int? {
+  let two = fn(index : Int32) -> Int32? {
     match (digit(index), digit(index + 1)) {
       (Some(a), Some(b)) => Some(a * 10 + b)
       _ => None
@@ -765,18 +771,18 @@ fn parse_iso(text : String) -> Int? {
 
 ///|
 fn epoch_of(
-  year : Int,
-  month : Int,
-  day : Int,
-  hour : Int,
-  minute : Int,
-  second : Int,
-) -> Int {
+  year : Int32,
+  month : Int32,
+  day : Int32,
+  hour : Int32,
+  minute : Int32,
+  second : Int32,
+) -> Int32 {
   days_from_civil(year, month, day) * 86400 + hour * 3600 + minute * 60 + second
 }
 
 ///|
-fn days_from_civil(year : Int, month : Int, day : Int) -> Int {
+fn days_from_civil(year : Int32, month : Int32, day : Int32) -> Int32 {
   let y = if month <= 2 { year - 1 } else { year }
   let era = (if y >= 0 { y } else { y - 399 }) / 400
   let yoe = y - era * 400
@@ -787,7 +793,7 @@ fn days_from_civil(year : Int, month : Int, day : Int) -> Int {
 }
 
 ///|
-pub fn ChargePoint::profile_count(self : ChargePoint) -> Int {
+pub fn ChargePoint::profile_count(self : ChargePoint) -> Int32 {
   self.profiles.length()
 }
 
@@ -838,7 +844,7 @@ pub fn ChargePoint::cache_tag(self : ChargePoint, tag : String) -> Unit {
 }
 
 ///|
-pub fn ChargePoint::cache_size(self : ChargePoint) -> Int {
+pub fn ChargePoint::cache_size(self : ChargePoint) -> Int32 {
   self.auth_cache.length()
 }
 
@@ -873,8 +879,8 @@ pub fn ChargePoint::store_firmware(
   self : ChargePoint,
   location : String,
   date : String,
-  retries : Int?,
-  retry_interval : Int?,
+  retries : Int32?,
+  retry_interval : Int32?,
 ) -> Unit {
   self.firmware = Some((location, date))
   self.firmware_retries = retries
@@ -885,7 +891,7 @@ pub fn ChargePoint::store_firmware(
 pub fn ChargePoint::store_diagnostics(
   self : ChargePoint,
   location : String?,
-  retries : Int?,
+  retries : Int32?,
   start : String?,
   stop : String?,
 ) -> Unit {
@@ -896,7 +902,7 @@ pub fn ChargePoint::store_diagnostics(
 }
 
 ///|
-pub fn ChargePoint::firmware_retries(self : ChargePoint) -> Int? {
+pub fn ChargePoint::firmware_retries(self : ChargePoint) -> Int32? {
   self.firmware_retries
 }
 

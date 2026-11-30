@@ -3,11 +3,12 @@
 // is the usual source of bugs.
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum RegistrationStatus {
   Accepted
   Pending
   Rejected
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RegistrationStatus::code(self : RegistrationStatus) -> String {
@@ -29,13 +30,14 @@ pub fn registration_status(text : String) -> RegistrationStatus? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum AuthorizationStatus {
   Accepted
   Blocked
   Expired
   Invalid
   ConcurrentTx
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn AuthorizationStatus::code(self : AuthorizationStatus) -> String {
@@ -61,6 +63,7 @@ pub fn authorization_status(text : String) -> AuthorizationStatus? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ConnectorStatus {
   Available
   Preparing
@@ -71,7 +74,7 @@ pub(all) enum ConnectorStatus {
   Reserved
   Unavailable
   Faulted
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ConnectorStatus::code(self : ConnectorStatus) -> String {
@@ -105,10 +108,11 @@ pub fn connector_status(text : String) -> ConnectorStatus? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ResetKind {
   Soft
   Hard
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ResetKind::code(self : ResetKind) -> String {
@@ -128,10 +132,11 @@ pub fn reset_kind(text : String) -> ResetKind? {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum RequestStatus {
   Accepted
   Rejected
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn RequestStatus::code(self : RequestStatus) -> String {
@@ -152,14 +157,15 @@ pub fn request_status(text : String) -> RequestStatus? {
 
 ///|
 /// A UTC timestamp with the second precision OCPP uses.
+#derive(Debug, Eq)
 pub(all) struct ClockTime {
-  year : Int
-  month : Int
-  day : Int
-  hour : Int
-  minute : Int
-  second : Int
-} derive(Debug, Eq)
+  year : Int32
+  month : Int32
+  day : Int32
+  hour : Int32
+  minute : Int32
+  second : Int32
+}
 
 ///|
 pub fn ClockTime::iso(self : ClockTime) -> String {
@@ -180,7 +186,7 @@ pub fn ClockTime::iso(self : ClockTime) -> String {
 }
 
 ///|
-fn push_padded(out : StringBuilder, value : Int, width : Int) -> Unit {
+fn push_padded(out : StringBuilder, value : Int32, width : Int32) -> Unit {
   let mut divisor = 1
   for _ in 1..<width {
     divisor = divisor * 10
@@ -189,13 +195,13 @@ fn push_padded(out : StringBuilder, value : Int, width : Int) -> Unit {
   while divisor > 0 {
     let digit = rest / divisor
     rest = rest % divisor
-    out.write_char(Int::unsafe_to_char(48 + digit))
+    out.write_char(Int32::unsafe_to_char(48 + digit))
     divisor = divisor / 10
   }
 }
 
 ///|
-pub fn ClockTime::advance(self : ClockTime, seconds : Int) -> ClockTime {
+pub fn ClockTime::advance(self : ClockTime, seconds : Int32) -> ClockTime {
   let total = self.hour * 3600 + self.minute * 60 + self.second + seconds
   {
     year: self.year,
@@ -208,12 +214,13 @@ pub fn ClockTime::advance(self : ClockTime, seconds : Int) -> ClockTime {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ConfigurationStatus {
   Accepted
   Rejected
   RebootRequired
   NotSupported
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn ConfigurationStatus::code(self : ConfigurationStatus) -> String {

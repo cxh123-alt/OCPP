@@ -3,26 +3,28 @@
 // never inferred from a payload shape.
 
 ///|
+#derive(Debug, Eq)
 pub(all) enum ProtocolVersion {
   V16
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct StationRecord {
   id : String
-  mut boots : Int
-  mut authorizes : Int
-  mut meters : Int
-  mut transactions : Int
+  mut boots : Int32
+  mut authorizes : Int32
+  mut meters : Int32
+  mut transactions : Int32
   mut last_status : String
-} derive(Debug, Eq)
+}
 
 ///|
 pub(all) struct Central {
   mut stations : Map[String, StationRecord]
-  mut next_transaction : Int
+  mut next_transaction : Int32
   mut clock : @schema.ClockTime
-  mut next_call : Int
+  mut next_call : Int32
 }
 
 ///|
@@ -31,12 +33,12 @@ pub fn Central::new(clock : @schema.ClockTime) -> Central {
 }
 
 ///|
-pub fn Central::station_count(self : Central) -> Int {
+pub fn Central::station_count(self : Central) -> Int32 {
   self.stations.length()
 }
 
 ///|
-pub fn Central::transaction_count(self : Central) -> Int {
+pub fn Central::transaction_count(self : Central) -> Int32 {
   self.next_transaction
 }
 
