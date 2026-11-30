@@ -2,7 +2,7 @@
 // reads as a sequence of decisions rather than JSON assembly.
 
 ///|
-fn call_frame16(session : Session, payload : @v16.Request) -> String {
+fn call_frame16(session : Session, payload : @ocpp16.Request) -> String {
   @wire.encode(
     @wire.Frame::Call({
       id: session.cp.message_id(),

@@ -3,20 +3,23 @@
 
 ///|
 test "object round trip with optional keys" {
-  let payload = obj([("model", text("AC-7")), ("vendor", text("MoonCharge"))])
-  assert_eq(get_string(payload, "model"), "AC-7")
-  assert_eq(opt_string(payload, "serialNumber"), None)
-  assert_eq(opt_string(payload, "vendor"), Some("MoonCharge"))
+  let payload = @schema.obj([
+    ("model", @schema.text("AC-7")),
+    ("vendor", @schema.text("MoonCharge")),
+  ])
+  assert_eq(@schema.get_string(payload, "model"), "AC-7")
+  assert_eq(@schema.opt_string(payload, "serialNumber"), None)
+  assert_eq(@schema.opt_string(payload, "vendor"), Some("MoonCharge"))
 }
 
 ///|
 test "wrong field type is named" {
-  let payload = obj([("connectorId", text("one"))])
+  let payload = @schema.obj([("connectorId", @schema.text("one"))])
   let caught = try {
-    ignore(get_int(payload, "connectorId"))
+    ignore(@schema.get_int(payload, "connectorId"))
     false
   } catch {
-    SchemaError::WrongType(key) => key == "connectorId"
+    @schema.SchemaError::WrongType(key) => key == "connectorId"
     _ => false
   }
   assert_true(caught)
@@ -24,12 +27,12 @@ test "wrong field type is named" {
 
 ///|
 test "missing field is named" {
-  let payload = obj([])
+  let payload = @schema.obj([])
   let caught = try {
-    ignore(get_string(payload, "idTag"))
+    ignore(@schema.get_string(payload, "idTag"))
     false
   } catch {
-    SchemaError::MissingField(key) => key == "idTag"
+    @schema.SchemaError::MissingField(key) => key == "idTag"
     _ => false
   }
   assert_true(caught)
@@ -37,7 +40,7 @@ test "missing field is named" {
 
 ///|
 test "timestamp is zero padded" {
-  let time : ClockTime = {
+  let time : @schema.ClockTime = {
     year: 2026,
     month: 11,
     day: 7,
@@ -50,7 +53,7 @@ test "timestamp is zero padded" {
 
 ///|
 test "advancing a clock wraps within the day" {
-  let time : ClockTime = {
+  let time : @schema.ClockTime = {
     year: 2026,
     month: 11,
     day: 7,
@@ -63,13 +66,16 @@ test "advancing a clock wraps within the day" {
 
 ///|
 test "status codes survive a trip through text" {
-  assert_eq(registration_status("Pending"), Some(RegistrationStatus::Pending))
-  assert_eq(RegistrationStatus::Pending.code(), "Pending")
   assert_eq(
-    connector_status("SuspendedEVSE"),
-    Some(ConnectorStatus::SuspendedEVSE),
+    @schema.registration_status("Pending"),
+    Some(@schema.RegistrationStatus::Pending),
   )
-  assert_eq(ConnectorStatus::SuspendedEVSE.code(), "SuspendedEVSE")
-  assert_eq(reset_kind("Hard"), Some(ResetKind::Hard))
-  assert_eq(registration_status("Maybe"), None)
+  assert_eq(@schema.RegistrationStatus::Pending.code(), "Pending")
+  assert_eq(
+    @schema.connector_status("SuspendedEVSE"),
+    Some(@schema.ConnectorStatus::SuspendedEVSE),
+  )
+  assert_eq(@schema.ConnectorStatus::SuspendedEVSE.code(), "SuspendedEVSE")
+  assert_eq(@schema.reset_kind("Hard"), Some(@schema.ResetKind::Hard))
+  assert_eq(@schema.registration_status("Maybe"), None)
 }

@@ -2,8 +2,8 @@
 package "cxh123-alt/ocpp/station"
 
 import {
+  "cxh123-alt/ocpp/ocpp16",
   "cxh123-alt/ocpp/schema",
-  "cxh123-alt/ocpp/v16",
   "moonbitlang/core/debug",
 }
 
@@ -26,7 +26,7 @@ pub(all) struct ChargePoint {
   mut local_list : Array[String]
   mut voltage : Double
   mut reservations : Array[(Int32, String, Int32)]
-  mut profiles : Array[(Int32, @v16.ChargingProfile)]
+  mut profiles : Array[(Int32, @ocpp16.ChargingProfile)]
   mut config : Array[(String, String)]
   readonly_keys : Array[String]
   mut auth_cache : Array[String]
@@ -52,8 +52,8 @@ pub fn ChargePoint::cache_tag(Self, String) -> Unit
 pub fn ChargePoint::cancel_reservation(Self, Int32) -> Bool
 pub fn ChargePoint::clear_cache(Self) -> Unit
 pub fn ChargePoint::clear_profiles(Self, Int32?, Int32?, String?, Int32?) -> Int32
-pub fn ChargePoint::composite_schedule(Self, Int32, String, Int32) -> @v16.ChargingSchedule?
-pub fn ChargePoint::composite_schedule_with_unit(Self, Int32, String, Int32, String?) -> @v16.ChargingSchedule?
+pub fn ChargePoint::composite_schedule(Self, Int32, String, Int32) -> @ocpp16.ChargingSchedule?
+pub fn ChargePoint::composite_schedule_with_unit(Self, Int32, String, Int32, String?) -> @ocpp16.ChargingSchedule?
 pub fn ChargePoint::config(Self) -> Array[(String, String)]
 pub fn ChargePoint::data_transfer(Self, String, String?) -> String
 pub fn ChargePoint::diagnostics_location(Self) -> String?
@@ -78,7 +78,7 @@ pub fn ChargePoint::set_available(Self, Bool) -> Unit
 pub fn ChargePoint::set_config(Self, String, String) -> String
 pub fn ChargePoint::set_diagnostics_status(Self, String) -> Unit
 pub fn ChargePoint::set_firmware_status(Self, String) -> Unit
-pub fn ChargePoint::set_profile(Self, Int32, @v16.ChargingProfile) -> Unit
+pub fn ChargePoint::set_profile(Self, Int32, @ocpp16.ChargingProfile) -> Unit
 pub fn ChargePoint::set_voltage(Self, Double) -> Unit
 pub fn ChargePoint::store_diagnostics(Self, String?, Int32?, String?, String?) -> Unit
 pub fn ChargePoint::store_firmware(Self, String, String, Int32?, Int32?) -> Unit

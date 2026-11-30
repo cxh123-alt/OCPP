@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "cxh123-alt/ocpp/v16"
+package "cxh123-alt/ocpp/ocpp16"
 
 import {
   "cxh123-alt/ocpp/schema",

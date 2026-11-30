@@ -19,13 +19,13 @@ jobs:
         run: moon version --all
 
       - name: Check
-        run: moon check
+        run: moon check --deny-warn
 
       - name: Format
         run: moon fmt --check
 
       - name: Test
-        run: moon test
+        run: moon test --deny-warn
 
       - name: Build for wasm
         run: moon build --target wasm

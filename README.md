@@ -32,7 +32,7 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 ## 安装
 
 ```bash
-moon add cxh123-alt/ocpp@0.1.16
+moon add cxh123-alt/ocpp@0.2.0
 ```
 
 也可以直接克隆仓库后运行 CLI：
@@ -59,7 +59,7 @@ moon run cli -- dump
 ```
 wire/     JSON-RPC 数组信封，三种消息类型与错误码
 schema/   共用：状态枚举、时间戳、JSON 读写
-v16/      1.6J 的报文结构 + 动作表
+ocpp16/      1.6J 的报文结构 + 动作表
 station/  充电桩：连接器、电表、交易号、预约、本地名单、充电曲线
 central/  后台：会话登记、鉴权、交易计数、下发命令
 transport/传输接缝：方向信箱与 Correlator
@@ -67,7 +67,7 @@ sim/      脚本化的「桩 ↔ 后台」对话
 cli/      命令行
 ```
 
-依赖单向：`v16` 依赖 `schema`，`station` 和 `central` 依赖 `v16`，`sim` 才能同时看到两侧。桩不认识后台，后台也不认识桩。
+依赖单向：`ocpp16` 依赖 `schema`，`station` 和 `central` 依赖 `ocpp16`，`sim` 才能同时看到两侧。桩不认识后台，后台也不认识桩。
 
 ## 两个设计选择
 
@@ -88,8 +88,8 @@ cli/      命令行
 ## 验证
 
 ```bash
-moon check
-moon test              # 90 个用例
+moon check --deny-warn
+moon test --deny-warn   # 90 个用例
 moon fmt --check
 moon build --target wasm
 ```

@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：5666 行（含测试），90 项测试，CI 含 check / test / wasm 构建
+- 当前规模：6658 行（含测试），90 项测试，CI 含 check / test / wasm 构建
 
 ## 项目简介
 
@@ -68,7 +68,7 @@
 
 | 内容 | 代码与文档 | 测试 |
 |---|---|---|
-| 28 条消息 | `v16/actions.mbt`、`v16/payloads.mbt` | `v16/v16_test.mbt` |
+| 28 条消息 | `ocpp16/actions.mbt`、`ocpp16/payloads.mbt` | `ocpp16/v16_test.mbt` |
 | 六功能块语义与案例 | `docs/semantics.md` | — |
 | 预约/名单/曲线状态 | `station/state.mbt`、`station/session.mbt` | `station/station_test.mbt` |
 | 版本绑定与命令 | `central/server.mbt` | `central/central_test.mbt` |

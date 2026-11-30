@@ -4,7 +4,7 @@
 
 ///|
 test "mailbox is fifo" {
-  let box = Mailbox::new()
+  let box = @transport.Mailbox::new()
   box.post("one")
   box.post("two")
   assert_eq(box.take(), Some("one"))
@@ -15,21 +15,21 @@ test "mailbox is fifo" {
 
 ///|
 test "relay moves one frame at a time" {
-  let outbox = Mailbox::new()
-  let inbox = Mailbox::new()
+  let outbox = @transport.Mailbox::new()
+  let inbox = @transport.Mailbox::new()
   outbox.post("a")
   outbox.post("b")
-  assert_true(relay(outbox, inbox))
+  assert_true(@transport.relay(outbox, inbox))
   assert_eq(outbox.pending_count(), 1)
   assert_eq(inbox.pending_count(), 1)
-  assert_eq(relay_all(outbox, inbox), 1)
+  assert_eq(@transport.relay_all(outbox, inbox), 1)
   assert_eq(inbox.pending_count(), 2)
-  assert_true(!relay(outbox, inbox))
+  assert_true(!@transport.relay(outbox, inbox))
 }
 
 ///|
 test "a matching response clears the pending call" {
-  let table = Correlator::new()
+  let table = @transport.Correlator::new()
   table.expect("1", "BootNotification", 100, 30)
   assert_eq(table.size(), 1)
   let matched = table.accept("1", 110)
@@ -39,7 +39,7 @@ test "a matching response clears the pending call" {
 
 ///|
 test "unknown and expired ids are rejected" {
-  let table = Correlator::new()
+  let table = @transport.Correlator::new()
   table.expect("1", "Heartbeat", 100, 30)
   assert_true(table.accept("2", 110) is None)
   assert_true(table.accept("1", 131) is None)
@@ -48,7 +48,7 @@ test "unknown and expired ids are rejected" {
 
 ///|
 test "expiry reports late ids once" {
-  let table = Correlator::new()
+  let table = @transport.Correlator::new()
   table.expect("1", "Authorize", 100, 30)
   table.expect("2", "MeterValues", 100, 60)
   let gone = table.expired(140)

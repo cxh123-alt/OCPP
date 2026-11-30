@@ -8,7 +8,10 @@ fn clock() -> @schema.ClockTime {
 
 ///|
 test "1.6 boot carries the model and vendor" {
-  let session = Session::new(ChargePoint::new("CP-1", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-1", @station.Version::V16),
+    clock(),
+  )
   let text = session.boot_frame()
   let frame = @wire.parse(text) catch { _ => fail("expected a frame") }
   match frame {
@@ -24,7 +27,10 @@ test "1.6 boot carries the model and vendor" {
 
 ///|
 test "starting a transaction flips the connector" {
-  let session = Session::new(ChargePoint::new("CP-3", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-3", @station.Version::V16),
+    clock(),
+  )
   let text = session.start_frame("TAG-1", 5)
   assert_true(session.cp.is_charging())
   assert_eq(session.cp.transaction_label(), "5")
@@ -36,7 +42,10 @@ test "starting a transaction flips the connector" {
 
 ///|
 test "meter values accumulate energy" {
-  let session = Session::new(ChargePoint::new("CP-4", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-4", @station.Version::V16),
+    clock(),
+  )
   ignore(session.start_frame("TAG-1", 7))
   ignore(session.meter_frame(2500, 60))
   assert_eq(session.cp.meter_wh, 2500)
@@ -45,7 +54,10 @@ test "meter values accumulate energy" {
 
 ///|
 test "a remote start is answered with a status" {
-  let session = Session::new(ChargePoint::new("CP-5", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-5", @station.Version::V16),
+    clock(),
+  )
   let command = @wire.encode(
     @wire.Frame::Call({
       id: "cs-1",
@@ -65,7 +77,10 @@ test "a remote start is answered with a status" {
 
 ///|
 test "an unknown command is refused" {
-  let session = Session::new(ChargePoint::new("CP-6", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-6", @station.Version::V16),
+    clock(),
+  )
   let command = @wire.encode(
     @wire.Frame::Call({
       id: "cs-2",
@@ -82,7 +97,10 @@ test "an unknown command is refused" {
 
 ///|
 test "get configuration returns typed keys" {
-  let session = Session::new(ChargePoint::new("CP-7", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-7", @station.Version::V16),
+    clock(),
+  )
   let command = @wire.encode(
     @wire.Frame::Call({
       id: "cs-3",
@@ -107,7 +125,10 @@ test "get configuration returns typed keys" {
 
 ///|
 test "get diagnostics returns a file name" {
-  let session = Session::new(ChargePoint::new("CP-9", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-9", @station.Version::V16),
+    clock(),
+  )
   let command = @wire.encode(
     @wire.Frame::Call({
       id: "cs-5",
@@ -155,7 +176,10 @@ fn local_list_call(id : String, version : Int32) -> String {
 
 ///|
 test "local list version follows SendLocalList" {
-  let session = Session::new(ChargePoint::new("CP-10", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-10", @station.Version::V16),
+    clock(),
+  )
   ignore(session.handle(local_list_call("1", 4)))
   assert_eq(session.cp.local_list_version(), 4)
   assert_eq(session.cp.local_list.length(), 2)
@@ -163,7 +187,10 @@ test "local list version follows SendLocalList" {
 
 ///|
 test "reservation is stored and cancelled" {
-  let session = Session::new(ChargePoint::new("CP-11", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-11", @station.Version::V16),
+    clock(),
+  )
   let reserve = @wire.encode(
     @wire.Frame::Call({
       id: "2",
@@ -191,7 +218,10 @@ test "reservation is stored and cancelled" {
 
 ///|
 test "composite schedule returns the stored profile" {
-  let session = Session::new(ChargePoint::new("CP-12", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-12", @station.Version::V16),
+    clock(),
+  )
   let set = @wire.encode(
     @wire.Frame::Call({
       id: "4",
@@ -247,7 +277,7 @@ test "composite schedule returns the stored profile" {
 
 ///|
 test "reservation on an occupied connector is refused" {
-  let cp = ChargePoint::new("CP-13", Version::V16)
+  let cp = @station.ChargePoint::new("CP-13", @station.Version::V16)
   cp.begin_transaction(1)
   assert_eq(cp.reserve(1, "2026-11-07T07:00:00Z", 1), "Occupied")
   assert_eq(cp.reservation_count(), 0)
@@ -255,7 +285,7 @@ test "reservation on an occupied connector is refused" {
 
 ///|
 test "second reservation on the same connector is refused" {
-  let cp = ChargePoint::new("CP-14", Version::V16)
+  let cp = @station.ChargePoint::new("CP-14", @station.Version::V16)
   assert_eq(cp.reserve(1, "2026-11-07T07:00:00Z", 1), "Accepted")
   assert_eq(cp.reserve(2, "2026-11-07T08:00:00Z", 1), "Occupied")
   assert_eq(cp.reservation_count(), 1)
@@ -263,7 +293,7 @@ test "second reservation on the same connector is refused" {
 
 ///|
 test "higher stack level wins the composite schedule" {
-  let cp = ChargePoint::new("CP-15", Version::V16)
+  let cp = @station.ChargePoint::new("CP-15", @station.Version::V16)
   cp.set_profile(1, low_profile())
   cp.set_profile(1, high_profile())
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
@@ -276,7 +306,7 @@ test "higher stack level wins the composite schedule" {
 }
 
 ///|
-fn low_profile() -> @v16.ChargingProfile {
+fn low_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 1,
     transaction_id: None,
@@ -299,7 +329,7 @@ fn low_profile() -> @v16.ChargingProfile {
 }
 
 ///|
-fn high_profile() -> @v16.ChargingProfile {
+fn high_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 2,
     transaction_id: None,
@@ -323,7 +353,7 @@ fn high_profile() -> @v16.ChargingProfile {
 
 ///|
 test "an expired high profile falls back to the lower one" {
-  let cp = ChargePoint::new("CP-16", Version::V16)
+  let cp = @station.ChargePoint::new("CP-16", @station.Version::V16)
   cp.set_profile(1, low_profile())
   cp.set_profile(1, expiring_high_profile())
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
@@ -339,7 +369,7 @@ test "an expired high profile falls back to the lower one" {
 }
 
 ///|
-fn expiring_high_profile() -> @v16.ChargingProfile {
+fn expiring_high_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 3,
     transaction_id: None,
@@ -363,7 +393,10 @@ fn expiring_high_profile() -> @v16.ChargingProfile {
 
 ///|
 test "clearing an absent profile reports Unknown" {
-  let session = Session::new(ChargePoint::new("CP-17", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-17", @station.Version::V16),
+    clock(),
+  )
   let clear = @wire.encode(
     @wire.Frame::Call({
       id: "6",
@@ -383,7 +416,7 @@ test "clearing an absent profile reports Unknown" {
 
 ///|
 test "composite covers the duration and falls back mid-window" {
-  let cp = ChargePoint::new("CP-18", Version::V16)
+  let cp = @station.ChargePoint::new("CP-18", @station.Version::V16)
   cp.set_profile(1, low_profile())
   cp.set_profile(1, expiring_high_profile())
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 7200) {
@@ -400,7 +433,7 @@ test "composite covers the duration and falls back mid-window" {
 
 ///|
 test "composite keeps schedule period boundaries" {
-  let cp = ChargePoint::new("CP-19", Version::V16)
+  let cp = @station.ChargePoint::new("CP-19", @station.Version::V16)
   cp.set_profile(1, two_period_profile())
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
     Some(schedule) => {
@@ -414,7 +447,7 @@ test "composite keeps schedule period boundaries" {
 }
 
 ///|
-fn two_period_profile() -> @v16.ChargingProfile {
+fn two_period_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 4,
     transaction_id: None,
@@ -439,7 +472,10 @@ fn two_period_profile() -> @v16.ChargingProfile {
 
 ///|
 test "configuration changes are stored and returned" {
-  let session = Session::new(ChargePoint::new("CP-20", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-20", @station.Version::V16),
+    clock(),
+  )
   let change = @wire.encode(
     @wire.Frame::Call({
       id: "7",
@@ -464,7 +500,10 @@ test "configuration changes are stored and returned" {
 
 ///|
 test "unavailable connector refuses a reservation" {
-  let session = Session::new(ChargePoint::new("CP-21", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-21", @station.Version::V16),
+    clock(),
+  )
   let change = @wire.encode(
     @wire.Frame::Call({
       id: "9",
@@ -499,7 +538,10 @@ test "unavailable connector refuses a reservation" {
 
 ///|
 test "clear cache empties the authorization cache" {
-  let session = Session::new(ChargePoint::new("CP-22", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-22", @station.Version::V16),
+    clock(),
+  )
   ignore(session.authorize_frame("TAG-1"))
   assert_eq(session.cp.cache_size(), 1)
   let clear = @wire.encode(
@@ -515,7 +557,10 @@ test "clear cache empties the authorization cache" {
 
 ///|
 test "reset clears the transaction and connector state" {
-  let session = Session::new(ChargePoint::new("CP-23", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-23", @station.Version::V16),
+    clock(),
+  )
   session.cp.begin_transaction(5)
   let reset = @wire.encode(
     @wire.Frame::Call({
@@ -531,7 +576,10 @@ test "reset clears the transaction and connector state" {
 
 ///|
 test "update firmware stores the request" {
-  let session = Session::new(ChargePoint::new("CP-24", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-24", @station.Version::V16),
+    clock(),
+  )
   let update = @wire.encode(
     @wire.Frame::Call({
       id: "13",
@@ -547,7 +595,7 @@ test "update firmware stores the request" {
 }
 
 ///|
-fn simple_profile(purpose : String, limit : Double) -> @v16.ChargingProfile {
+fn simple_profile(purpose : String, limit : Double) -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 9,
     transaction_id: None,
@@ -571,7 +619,7 @@ fn simple_profile(purpose : String, limit : Double) -> @v16.ChargingProfile {
 
 ///|
 test "station maximum caps a higher transaction profile" {
-  let cp = ChargePoint::new("CP-25", Version::V16)
+  let cp = @station.ChargePoint::new("CP-25", @station.Version::V16)
   cp.set_profile(0, simple_profile("ChargePointMaxProfile", 16.0))
   cp.set_profile(1, simple_profile("TxProfile", 32.0))
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
@@ -583,7 +631,7 @@ test "station maximum caps a higher transaction profile" {
 
 ///|
 test "transaction profile below the station maximum wins" {
-  let cp = ChargePoint::new("CP-26", Version::V16)
+  let cp = @station.ChargePoint::new("CP-26", @station.Version::V16)
   cp.set_profile(0, simple_profile("ChargePointMaxProfile", 16.0))
   cp.set_profile(1, simple_profile("TxProfile", 10.0))
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
@@ -595,7 +643,7 @@ test "transaction profile below the station maximum wins" {
 
 ///|
 test "tx profile overrides tx default and is capped by the station" {
-  let cp = ChargePoint::new("CP-27", Version::V16)
+  let cp = @station.ChargePoint::new("CP-27", @station.Version::V16)
   cp.set_profile(0, simple_profile("ChargePointMaxProfile", 16.0))
   cp.set_profile(1, simple_profile("TxDefaultProfile", 20.0))
   cp.set_profile(1, simple_profile("TxProfile", 12.0))
@@ -628,7 +676,10 @@ fn list_frame(
 
 ///|
 test "differential local list upserts and removes" {
-  let session = Session::new(ChargePoint::new("CP-28", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-28", @station.Version::V16),
+    clock(),
+  )
   ignore(session.handle(local_list_call("20", 1)))
   let diff = list_frame("21", 2, "Differential", [
     @schema.obj([
@@ -657,7 +708,7 @@ test "differential local list upserts and removes" {
 
 ///|
 test "expired reservations are released before a new one" {
-  let cp = ChargePoint::new("CP-29", Version::V16)
+  let cp = @station.ChargePoint::new("CP-29", @station.Version::V16)
   assert_eq(cp.reserve(1, "2026-11-07T05:00:00Z", 1), "Accepted")
   assert_eq(cp.release_expired("2026-11-07T06:00:00Z"), 1)
   assert_eq(cp.reserve(2, "2026-11-07T07:00:00Z", 1), "Accepted")
@@ -670,7 +721,7 @@ fn profile_in_unit(
   limit : Double,
   unit : String,
   phases : Int32,
-) -> @v16.ChargingProfile {
+) -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 10,
     transaction_id: None,
@@ -694,7 +745,7 @@ fn profile_in_unit(
 
 ///|
 test "mixed units are converted through the station voltage" {
-  let cp = ChargePoint::new("CP-30", Version::V16)
+  let cp = @station.ChargePoint::new("CP-30", @station.Version::V16)
   cp.set_profile(0, profile_in_unit("ChargePointMaxProfile", 3680.0, "W", 1))
   cp.set_profile(1, profile_in_unit("TxProfile", 10.0, "A", 1))
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
@@ -708,7 +759,10 @@ test "mixed units are converted through the station voltage" {
 
 ///|
 test "data transfer only accepts registered vendors" {
-  let session = Session::new(ChargePoint::new("CP-31", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-31", @station.Version::V16),
+    clock(),
+  )
   let frame = @wire.encode(
     @wire.Frame::Call({
       id: "30",
@@ -733,7 +787,10 @@ test "data transfer only accepts registered vendors" {
 
 ///|
 test "remote trigger records the requested message" {
-  let session = Session::new(ChargePoint::new("CP-32", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-32", @station.Version::V16),
+    clock(),
+  )
   let frame = @wire.encode(
     @wire.Frame::Call({
       id: "31",
@@ -747,7 +804,10 @@ test "remote trigger records the requested message" {
 
 ///|
 test "firmware status frame updates the stored status" {
-  let session = Session::new(ChargePoint::new("CP-33", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-33", @station.Version::V16),
+    clock(),
+  )
   let frame = session.firmware_status_frame("Downloading")
   assert_true(frame.contains("FirmwareStatusNotification"))
   assert_eq(session.cp.firmware_status(), "Downloading")
@@ -755,7 +815,7 @@ test "firmware status frame updates the stored status" {
 
 ///|
 test "phase count decides whether a transaction profile is capped" {
-  let three_phase = ChargePoint::new("CP-34", Version::V16)
+  let three_phase = @station.ChargePoint::new("CP-34", @station.Version::V16)
   three_phase.set_profile(
     0,
     profile_in_unit("ChargePointMaxProfile", 16.0, "A", 3),
@@ -768,7 +828,7 @@ test "phase count decides whether a transaction profile is capped" {
     }
     None => fail("expected a composite schedule")
   }
-  let one_phase = ChargePoint::new("CP-35", Version::V16)
+  let one_phase = @station.ChargePoint::new("CP-35", @station.Version::V16)
   one_phase.set_profile(
     0,
     profile_in_unit("ChargePointMaxProfile", 16.0, "A", 3),
@@ -785,7 +845,7 @@ test "phase count decides whether a transaction profile is capped" {
 
 ///|
 test "tx profile only applies to its own transaction" {
-  let cp = ChargePoint::new("CP-36", Version::V16)
+  let cp = @station.ChargePoint::new("CP-36", @station.Version::V16)
   cp.set_profile(1, simple_profile("TxDefaultProfile", 20.0))
   let mut tx = simple_profile("TxProfile", 10.0)
   tx = { ..tx, transaction_id: Some(5), }
@@ -805,7 +865,7 @@ test "tx profile only applies to its own transaction" {
 
 ///|
 test "requested rate unit is honoured" {
-  let cp = ChargePoint::new("CP-37", Version::V16)
+  let cp = @station.ChargePoint::new("CP-37", @station.Version::V16)
   cp.set_profile(1, profile_in_unit("TxProfile", 10.0, "A", 3))
   match
     cp.composite_schedule_with_unit(1, "2026-11-07T05:00:00Z", 3600, Some("W")) {
@@ -819,7 +879,7 @@ test "requested rate unit is honoured" {
 
 ///|
 test "timestamps with offsets are parsed" {
-  let cp = ChargePoint::new("CP-38", Version::V16)
+  let cp = @station.ChargePoint::new("CP-38", @station.Version::V16)
   cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
   let mut high = simple_profile("TxProfile", 10.0)
   high = {
@@ -852,7 +912,10 @@ fn status_of(text : String) -> String {
 
 ///|
 test "command connector ids are validated" {
-  let session = Session::new(ChargePoint::new("CP-39", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-39", @station.Version::V16),
+    clock(),
+  )
   let availability = @wire.encode(
     @wire.Frame::Call({
       id: "40",
@@ -886,7 +949,7 @@ test "command connector ids are validated" {
 }
 
 ///|
-fn recurring_profile() -> @v16.ChargingProfile {
+fn recurring_profile() -> @ocpp16.ChargingProfile {
   {
     charging_profile_id: 20,
     transaction_id: None,
@@ -910,7 +973,7 @@ fn recurring_profile() -> @v16.ChargingProfile {
 
 ///|
 test "recurring daily profile repeats after its duration" {
-  let cp = ChargePoint::new("CP-40", Version::V16)
+  let cp = @station.ChargePoint::new("CP-40", @station.Version::V16)
   cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
   cp.set_profile(1, recurring_profile())
   match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 60) {
@@ -932,7 +995,10 @@ test "recurring daily profile repeats after its duration" {
 
 ///|
 test "remote stop must name the current transaction" {
-  let session = Session::new(ChargePoint::new("CP-41", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-41", @station.Version::V16),
+    clock(),
+  )
   session.cp.begin_transaction(5)
   let wrong = @wire.encode(
     @wire.Frame::Call({
@@ -954,7 +1020,10 @@ test "remote stop must name the current transaction" {
 
 ///|
 test "readonly configuration key is refused" {
-  let session = Session::new(ChargePoint::new("CP-42", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-42", @station.Version::V16),
+    clock(),
+  )
   let change = @wire.encode(
     @wire.Frame::Call({
       id: "52",
@@ -977,7 +1046,10 @@ test "readonly configuration key is refused" {
 
 ///|
 test "data transfer distinguishes unknown message ids" {
-  let session = Session::new(ChargePoint::new("CP-43", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-43", @station.Version::V16),
+    clock(),
+  )
   session.cp.register_vendor("com.example")
   let frame = @wire.encode(
     @wire.Frame::Call({
@@ -996,7 +1068,7 @@ test "data transfer distinguishes unknown message ids" {
 
 ///|
 test "min charging rate below the limit pauses charging" {
-  let cp = ChargePoint::new("CP-44", Version::V16)
+  let cp = @station.ChargePoint::new("CP-44", @station.Version::V16)
   cp.set_profile(0, simple_profile("ChargePointMaxProfile", 10.0))
   let mut low = simple_profile("TxDefaultProfile", 4.0)
   low = {
@@ -1015,7 +1087,10 @@ test "min charging rate below the limit pauses charging" {
 
 ///|
 test "firmware retries and diagnostics fields are stored" {
-  let session = Session::new(ChargePoint::new("CP-45", Version::V16), clock())
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-45", @station.Version::V16),
+    clock(),
+  )
   let update = @wire.encode(
     @wire.Frame::Call({
       id: "70",

@@ -89,7 +89,7 @@ central.handle(V16, text)    // 连接绑定 1.6J
 5. 后台用 `Correlator` 按 `callId` 配对，超时或未知 id 不进入业务分发。
 
 ```moonbit
-let call = central.command16(@v16.Reset({ kind: @schema.Soft }))
+let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
 // transport.write(call)
 ```
 
@@ -105,4 +105,4 @@ let call = central.command16(@v16.Reset({ kind: @schema.Soft }))
 moon test --deny-warn
 ```
 
-`v16/v16_test.mbt` 覆盖 28 条消息的字段与往返，`central/central_test.mbt` 覆盖版本绑定与下发命令，`transport/transport_test.mbt` 覆盖关联与超时。
+`ocpp16/v16_test.mbt` 覆盖 28 条消息的字段与往返，`central/central_test.mbt` 覆盖版本绑定与下发命令，`transport/transport_test.mbt` 覆盖关联与超时。

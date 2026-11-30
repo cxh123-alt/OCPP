@@ -165,7 +165,7 @@ fn Central::answer(
 /// Build a central-to-charge-point call for the bound 1.6J session. The caller
 /// writes the returned string to the transport; the station decodes it with the
 /// same binding and answers with the same callId.
-pub fn Central::command16(self : Central, request : @v16.Request) -> String {
+pub fn Central::command16(self : Central, request : @ocpp16.Request) -> String {
   self.next_call = self.next_call + 1
   let id = "cs-" + self.next_call.to_string()
   @wire.encode(

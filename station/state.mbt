@@ -30,7 +30,7 @@ pub(all) struct ChargePoint {
   mut local_list : Array[String]
   mut voltage : Double
   mut reservations : Array[(Int32, String, Int32)]
-  mut profiles : Array[(Int32, @v16.ChargingProfile)]
+  mut profiles : Array[(Int32, @ocpp16.ChargingProfile)]
   mut config : Array[(String, String)]
   readonly_keys : Array[String]
   mut auth_cache : Array[String]
@@ -254,7 +254,7 @@ pub fn ChargePoint::release_expired(self : ChargePoint, now : String) -> Int32 {
 pub fn ChargePoint::set_profile(
   self : ChargePoint,
   connector_id : Int32,
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
 ) -> Unit {
   self.profiles.push((connector_id, profile))
 }
@@ -269,7 +269,7 @@ pub fn ChargePoint::clear_profiles(
   purpose : String?,
   stack_level : Int32?,
 ) -> Int32 {
-  let kept : Array[(Int32, @v16.ChargingProfile)] = []
+  let kept : Array[(Int32, @ocpp16.ChargingProfile)] = []
   let mut removed = 0
   for item in self.profiles {
     let profile = item.1
@@ -314,7 +314,7 @@ pub fn ChargePoint::composite_schedule_with_unit(
   now : String,
   duration : Int32,
   requested_unit : String?,
-) -> @v16.ChargingSchedule? {
+) -> @ocpp16.ChargingSchedule? {
   let now_epoch = match parse_iso(now) {
     Some(value) => value
     None => return None
@@ -362,7 +362,7 @@ pub fn ChargePoint::composite_schedule_with_unit(
     }
   }
   let ordered = unique_sorted(points)
-  let periods : Array[@v16.ChargingSchedulePeriod] = []
+  let periods : Array[@ocpp16.ChargingSchedulePeriod] = []
   let mut unit = "A"
   for index in 0..<(ordered.length() - 1) {
     let offset = ordered[index]
@@ -451,7 +451,7 @@ pub fn ChargePoint::composite_schedule_with_unit(
   if periods.length() == 0 {
     return None
   }
-  let schedule : @v16.ChargingSchedule = {
+  let schedule : @ocpp16.ChargingSchedule = {
     duration: Some(duration),
     start_schedule: Some(now),
     charging_rate_unit: unit,
@@ -467,7 +467,7 @@ pub fn ChargePoint::composite_schedule(
   connector_id : Int32,
   now : String,
   duration : Int32,
-) -> @v16.ChargingSchedule? {
+) -> @ocpp16.ChargingSchedule? {
   self.composite_schedule_with_unit(connector_id, now, duration, None)
 }
 
@@ -480,8 +480,8 @@ fn ChargePoint::select_profile(
   purpose : String,
   at : Int32,
   now_epoch : Int32,
-) -> @v16.ChargingProfile? {
-  let mut best : @v16.ChargingProfile? = None
+) -> @ocpp16.ChargingProfile? {
+  let mut best : @ocpp16.ChargingProfile? = None
   for item in self.profiles {
     let transaction_ok = if purpose == "TxProfile" {
       match item.1.transaction_id {
@@ -517,7 +517,7 @@ fn ChargePoint::select_profile(
 /// Offset inside the schedule at `at`, or None when the schedule does not cover
 /// that instant. Recurring profiles repeat daily or weekly from startSchedule.
 fn schedule_offset(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
 ) -> Int32? {
@@ -570,7 +570,7 @@ fn schedule_offset(
 
 ///|
 fn profile_covers(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
 ) -> Bool {
@@ -595,7 +595,7 @@ fn profile_covers(
 
 ///|
 fn current_at(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
   voltage : Double,
@@ -613,7 +613,7 @@ fn current_at(
 
 ///|
 fn min_current_at(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
   voltage : Double,
@@ -631,7 +631,7 @@ fn min_current_at(
 
 ///|
 fn phases_at(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
 ) -> Int32 {
@@ -653,7 +653,7 @@ fn phases_at(
 
 ///|
 fn limit_at(
-  profile : @v16.ChargingProfile,
+  profile : @ocpp16.ChargingProfile,
   at : Int32,
   now_epoch : Int32,
 ) -> Double? {

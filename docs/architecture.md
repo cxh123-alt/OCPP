@@ -4,13 +4,13 @@
 
 ```
 cli  →  sim  →  station ─┐
-          └──→  central ─┼─→  v16  →  schema  →  wire
+          └──→  central ─┼─→  ocpp16  →  schema  →  wire
                           └──────────────────────┘
 ```
 
 - `wire` 只认识三种 JSON 数组，不认识充电。
 - `schema` 提供两侧共用的枚举、时钟和 JSON 读取。
-- `v16` 是 1.6J 的报文结构与动作表。
+- `ocpp16` 是 1.6J 的报文结构与动作表。
 - `station` 和 `central` 互不依赖，`sim` 是唯一同时看到两者的地方。
 - 2.0.1 的旧代码归档在 `archive/ocpp-2.0.1` 分支，不在 master 上。
 
@@ -27,7 +27,7 @@ central.handle(V16, text)    // 连接绑定 1.6J
 后台向桩下发命令时用同一个绑定：
 
 ```moonbit
-let call = central.command16(@v16.Reset({ kind: @schema.Soft }))
+let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
 // 传输层写 call；桩用 V16 解码并回 CALLRESULT
 ```
 

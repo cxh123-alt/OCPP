@@ -3,7 +3,7 @@
 
 ///|
 test "1.6 session walks boot to status" {
-  let log = run(@station.Version::V16, 3)
+  let log = @sim.run(@station.Version::V16, 3)
   assert_true(log.length() >= 12)
   assert_eq(log[0].action, "BootNotification")
   assert_eq(log[0].direction, "cp→cs")
@@ -20,7 +20,7 @@ test "1.6 session walks boot to status" {
 
 ///|
 test "every central reply follows a charge point call" {
-  let log = run(@station.Version::V16, 1)
+  let log = @sim.run(@station.Version::V16, 1)
   let mut index = 0
   while index + 1 < log.length() {
     assert_eq(log[index].direction, "cp→cs")

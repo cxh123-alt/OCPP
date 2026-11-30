@@ -4,7 +4,7 @@
 
 ///|
 test "heartbeat is answered under either binding" {
-  let central = Central::new(clock())
+  let central = @central.Central::new(clock())
   let frame = @wire.encode(
     @wire.Frame::Call({
       id: "1",
@@ -17,8 +17,8 @@ test "heartbeat is answered under either binding" {
 
 ///|
 test "command16 emits a call with the bound revision" {
-  let central = Central::new(clock())
-  let call = central.command16(@v16.Reset({ kind: @schema.Soft, }))
+  let central = @central.Central::new(clock())
+  let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft, }))
   let parsed = @wire.parse(call)
   match parsed {
     @wire.Frame::Call(frame) => {
