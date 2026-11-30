@@ -21,6 +21,9 @@ jobs:
       - name: Check
         run: moon check
 
+      - name: Format
+        run: moon fmt --check
+
       - name: Test
         run: moon test
 
