@@ -21,7 +21,7 @@
 |---|---|---|
 | Core | 会话、交易号与 RemoteStop 校验、transactionData、计量、状态、配置存储与 readonly、清缓存、连接器校验、可用性/解锁/复位、DataTransfer vendor/message（未登记回 UnknownVendorId/UnknownMessageId） | 真实鉴权、表计、配置生效、持久化 |
 | Firmware Management | 保存下载地址、retries/retryInterval、诊断时间窗，维护状态并生成状态帧 | 生成诊断文件、下载、校验、刷写 |
-| Local Auth List | Full 替换；Differential 增删；版本过期回 `VersionMismatch` | 名单持久化、真实鉴权 |
+| Local Auth List | Full 替换；Differential 增删，Differential 版本过期回 `VersionMismatch` | 名单持久化、真实鉴权 |
 | Reservation | 占用/重复 → `Occupied`，`Unavailable`/`Faulted` 对应状态；`ReserveNow` 先清过期预约 | 周期调用 `release_expired`、插枪核对 |
 | Remote Trigger | 编码触发、记录 requestedMessage 并回执 | 执行实际动作 |
 | Smart Charging | 按 purpose 组合、相数换算、Recurring 展开、minChargingRate 暂停判定、覆盖 duration、有效期/时段/到期回落 | 应用到充电机、持久化 |
