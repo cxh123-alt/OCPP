@@ -90,7 +90,7 @@ cli/      命令行
 
 ```bash
 moon check --deny-warn
-moon test --deny-warn   # 102 个用例
+moon test --deny-warn   # 108 个用例
 moon fmt --check
 moon build --target wasm
 ```

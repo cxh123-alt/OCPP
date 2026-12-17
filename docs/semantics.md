@@ -59,15 +59,17 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 2. **TxProfile** 覆盖 **TxDefaultProfile**：TxProfile 只在与当前 `transactionId` 一致（或未指定 transactionId）时参与；两者各自取最高 `stackLevel`。
 3. 每个时间段先把限值换算成**每相电流**：A 值直接使用；W 值除以（电压 × `numberPhases`，缺省 3 相）。再取 **min(整桩每相上限, 交易每相电流)**，只有一侧时取该侧；单相 32 A 不能突破三相 16 A 的每相上限。
 4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移；没有任何可用曲线时回 `Rejected` 且不附带 `schedule`。
-5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；高层到期后该段回落到仍有效的低层。`validFrom` 落在查询窗口内部时同样产生切点；没有 `startSchedule` 时，`duration` 从 `validFrom`（再缺省则从窗口起点）起算，到期即停止覆盖；整桩曲线（连接器 0）的边界也参与切分。
-6. `chargingProfileKind = Recurring` 时按 `recurrencyKind`（Daily/Weekly）从 `startSchedule` 循环展开，`duration` 限制每个周期内的有效段。
-7. 有效每相电流低于 `minChargingRate` 时输出 0（暂停充电），不把限值抬高到最小速率，也不突破交易曲线的最大值。
+5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；`startPeriod` 是相对曲线起点（`startSchedule`，无则 `validFrom`，再缺省则窗口起点）的偏移，换算成查询窗口内的时间点后切段。高层到期后该段回落到仍有效的低层。`validFrom` 落在查询窗口内部时同样产生切点；没有 `startSchedule` 时，`duration` 从 `validFrom`（再缺省则从窗口起点）起算，到期即停止覆盖；整桩曲线（连接器 0）的边界也参与切分。
+6. `chargingProfileKind = Recurring` 时按 `recurrencyKind`（Daily/Weekly）从 `startSchedule` 循环展开：查询窗口跨周期时，每个周期的起点、`duration` 终点和每段的 `startPeriod` 都换算成窗口内的时间点并按周期重复，`duration` 限制每个周期内的有效段，段外回落到低层曲线。
+7. 有效每相电流低于 `minChargingRate` 时该时段输出 0（暂停充电），不把限值抬高到最小速率，也不突破交易曲线的最大值。参与组合的每条曲线（整桩上限与交易曲线）声明的 `minChargingRate` 都生效，取最严格的一条；同一计划内只有低于下限的时段暂停，其余时段照常输出。
 
 | 语义 | 库负责 | 宿主负责 |
 |---|---|---|
 | 曲线存储 | 按连接器与 purpose 保存多条 ChargingProfile | 曲线持久化 |
 | 跨用途组合 | 按上面 1–4 统一到 W 后取 min，输出单位/相数来自所选曲线 | 把限值应用到充电机；按现场电压调用 set_voltage |
 | 有效期与时段 | 按第 5 条切段并处理到期回落 | — |
+| 周期重展 | 按第 6 条逐周期重复输出（Daily 86400 s / Weekly 604800 s） | — |
+| 最小速率 | 按第 7 条对低于下限的时段输出 0，其余时段照常输出 | 按 0 停止该时段的充电 |
 | 清理 | 按 id/connector/purpose/stackLevel 过滤删除；没有匹配项时回 `Unknown` | 重新计算实际输出 |
 
 **输入输出案例：整桩上限与交易曲线冲突（相数参与换算）**
@@ -99,6 +101,19 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 |---|---|---|
 | 05:00–06:00 | 10.0 A | 高层 stackLevel 1 有效 |
 | 06:00–07:00 | 16.0 A | 高层过期，回落到低层 |
+
+**输入输出案例：Recurring 日曲线展开与部分时段暂停**
+
+日曲线每日 05:00 起 900 s 限 10 A、再 900 s 限 4 A（`minChargingRate` 6 A），其余时间由 16 A 的 `TxDefaultProfile` 兜底；查询 2026-11-07T05:00:00Z 起 90000 s：
+
+| startPeriod | limit | 说明 |
+|---|---|---|
+| 0 | 10.0 | 05:00–05:15 第一段 |
+| 900 | 0.0 | 4 A 低于 6 A，暂停 |
+| 1800 | 16.0 | 周期内有效段结束，回落 |
+| 86400 | 10.0 | 次日 05:00 周期重展 |
+| 87300 | 0.0 | 次日暂停段 |
+| 88200 | 16.0 | 次日回落 |
 
 ## 明确不在库内的部分
 

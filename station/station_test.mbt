@@ -1362,3 +1362,186 @@ test "an expiring station cap is cut into the connector schedule" {
     None => fail("expected a composite schedule")
   }
 }
+
+///|
+/// A 16 A baseline valid for 14 days from 2026-11-07 00:00 UTC, long enough to
+/// cover multi-day and multi-week query windows.
+fn long_base() -> @ocpp16.ChargingProfile {
+  let base = simple_profile("TxDefaultProfile", 16.0)
+  {
+    ..base,
+    charging_schedule: {
+      ..base.charging_schedule,
+      duration: Some(1209600),
+      start_schedule: Some("2026-11-07T00:00:00Z"),
+    },
+  }
+}
+
+///|
+test "a recurring daily profile expands across every day of the window" {
+  let cp = @station.ChargePoint::new("CP-60", @station.Version::V16)
+  cp.set_profile(1, long_base())
+  cp.set_profile(1, recurring_profile())
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 172800) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 4)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 10.0)
+      assert_eq(periods[1].start_period, 1800)
+      assert_eq(periods[1].limit, 16.0)
+      assert_eq(periods[2].start_period, 86400)
+      assert_eq(periods[2].limit, 10.0)
+      assert_eq(periods[3].start_period, 88200)
+      assert_eq(periods[3].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "a recurring weekly profile repeats after seven days inside one window" {
+  let weekly = { ..recurring_profile(), recurrency_kind: Some("Weekly"), }
+  let cp = @station.ChargePoint::new("CP-61", @station.Version::V16)
+  cp.set_profile(1, long_base())
+  cp.set_profile(1, weekly)
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 608400) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 4)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 10.0)
+      assert_eq(periods[1].start_period, 1800)
+      assert_eq(periods[1].limit, 16.0)
+      assert_eq(periods[2].start_period, 604800)
+      assert_eq(periods[2].limit, 10.0)
+      assert_eq(periods[3].start_period, 606600)
+      assert_eq(periods[3].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+/// Runs 04:00-06:00 and drops from 16 A to 8 A at 05:30 (startPeriod 5400).
+fn late_drop_profile() -> @ocpp16.ChargingProfile {
+  let base = simple_profile("TxDefaultProfile", 16.0)
+  {
+    ..base,
+    charging_schedule: {
+      ..base.charging_schedule,
+      duration: Some(7200),
+      start_schedule: Some("2026-11-07T04:00:00Z"),
+      charging_schedule_period: [
+        { start_period: 0, limit: 16.0, number_phases: Some(3), },
+        { start_period: 5400, limit: 8.0, number_phases: Some(3), },
+      ],
+    },
+  }
+}
+
+///|
+test "a period boundary is mapped into the query window" {
+  let cp = @station.ChargePoint::new("CP-62", @station.Version::V16)
+  cp.set_profile(1, late_drop_profile())
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 2)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 16.0)
+      assert_eq(periods[1].start_period, 1800)
+      assert_eq(periods[1].limit, 8.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "a minimum rate declared on the station cap also pauses" {
+  let cp = @station.ChargePoint::new("CP-63", @station.Version::V16)
+  let cap_base = simple_profile("ChargePointMaxProfile", 10.0)
+  let cap = {
+    ..cap_base,
+    charging_schedule: {
+      ..cap_base.charging_schedule,
+      min_charging_rate: Some(6.0),
+    },
+  }
+  cp.set_profile(0, cap)
+  cp.set_profile(1, simple_profile("TxDefaultProfile", 4.0))
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => assert_eq(schedule.charging_schedule_period[0].limit, 0.0)
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "only the periods below the minimum rate are paused" {
+  let base = simple_profile("TxProfile", 16.0)
+  let shaped = {
+    ..base,
+    charging_schedule: {
+      ..base.charging_schedule,
+      duration: Some(3600),
+      start_schedule: Some("2026-11-07T05:00:00Z"),
+      charging_schedule_period: [
+        { start_period: 0, limit: 16.0, number_phases: Some(3), },
+        { start_period: 1800, limit: 4.0, number_phases: Some(3), },
+      ],
+      min_charging_rate: Some(6.0),
+    },
+  }
+  let cp = @station.ChargePoint::new("CP-64", @station.Version::V16)
+  cp.set_profile(1, shaped)
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 2)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 16.0)
+      assert_eq(periods[1].start_period, 1800)
+      assert_eq(periods[1].limit, 0.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "a recurring daily profile repeats a paused period every cycle" {
+  let base = recurring_profile()
+  let pattern = {
+    ..base,
+    charging_schedule: {
+      ..base.charging_schedule,
+      charging_schedule_period: [
+        { start_period: 0, limit: 10.0, number_phases: Some(3), },
+        { start_period: 900, limit: 4.0, number_phases: Some(3), },
+      ],
+      min_charging_rate: Some(6.0),
+    },
+  }
+  let cp = @station.ChargePoint::new("CP-65", @station.Version::V16)
+  cp.set_profile(1, long_base())
+  cp.set_profile(1, pattern)
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 90000) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 6)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 10.0)
+      assert_eq(periods[1].start_period, 900)
+      assert_eq(periods[1].limit, 0.0)
+      assert_eq(periods[2].start_period, 1800)
+      assert_eq(periods[2].limit, 16.0)
+      assert_eq(periods[3].start_period, 86400)
+      assert_eq(periods[3].limit, 10.0)
+      assert_eq(periods[4].start_period, 87300)
+      assert_eq(periods[4].limit, 0.0)
+      assert_eq(periods[5].start_period, 88200)
+      assert_eq(periods[5].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}

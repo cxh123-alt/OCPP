@@ -336,6 +336,132 @@ pub fn ChargePoint::clear_profiles(
 }
 
 ///|
+/// Epoch at which a schedule begins: startSchedule when present, otherwise
+/// validFrom, otherwise the query origin (mirrors schedule_offset).
+fn schedule_start_epoch(
+  profile : @ocpp16.ChargingProfile,
+  now_epoch : Int32,
+) -> Int32 {
+  let explicit = match profile.charging_schedule.start_schedule {
+    Some(value) => parse_iso(value)
+    None => None
+  }
+  match explicit {
+    Some(epoch) => epoch
+    None =>
+      match profile.valid_from {
+        Some(value) =>
+          match parse_iso(value) {
+            Some(epoch) => epoch
+            None => now_epoch
+          }
+        None => now_epoch
+      }
+  }
+}
+
+///|
+/// Cycle length when a Recurring profile anchors on a parsed startSchedule.
+fn recurrence_span(profile : @ocpp16.ChargingProfile) -> Int32? {
+  match profile.charging_schedule.start_schedule {
+    Some(value) =>
+      match parse_iso(value) {
+        Some(_) =>
+          if profile.charging_profile_kind == "Recurring" {
+            match profile.recurrency_kind {
+              Some("Weekly") => Some(604800)
+              _ => Some(86400)
+            }
+          } else {
+            None
+          }
+        None => None
+      }
+    None => None
+  }
+}
+
+///|
+fn push_offset(
+  at : Int32,
+  now_epoch : Int32,
+  horizon : Int32,
+  points : Array[Int32],
+) -> Unit {
+  if at > now_epoch && at < horizon {
+    points.push(at - now_epoch)
+  }
+}
+
+///|
+/// Add every instant at which a profile can change the composite output:
+/// validity bounds, schedule start, duration end, period starts, and for a
+/// Recurring profile the same points in every cycle that overlaps the window.
+fn collect_profile_boundaries(
+  profile : @ocpp16.ChargingProfile,
+  now_epoch : Int32,
+  horizon : Int32,
+  points : Array[Int32],
+) -> Unit {
+  match profile.valid_from {
+    Some(value) =>
+      match parse_iso(value) {
+        Some(epoch) => push_offset(epoch, now_epoch, horizon, points)
+        None => ()
+      }
+    None => ()
+  }
+  match profile.valid_to {
+    Some(value) =>
+      match parse_iso(value) {
+        Some(epoch) => push_offset(epoch, now_epoch, horizon, points)
+        None => ()
+      }
+    None => ()
+  }
+  let schedule = profile.charging_schedule
+  let start = schedule_start_epoch(profile, now_epoch)
+  push_offset(start, now_epoch, horizon, points)
+  match recurrence_span(profile) {
+    Some(span) => {
+      let mut index = 0
+      if now_epoch > start {
+        index = (now_epoch - start) / span
+      }
+      while start + index * span < horizon {
+        let cycle_start = start + index * span
+        push_offset(cycle_start, now_epoch, horizon, points)
+        match schedule.duration {
+          Some(span_length) => {
+            let covered = if span_length < span { span_length } else { span }
+            push_offset(cycle_start + covered, now_epoch, horizon, points)
+          }
+          None => ()
+        }
+        for period in schedule.charging_schedule_period {
+          push_offset(
+            cycle_start + period.start_period,
+            now_epoch,
+            horizon,
+            points,
+          )
+        }
+        index = index + 1
+      }
+    }
+    None => {
+      match schedule.duration {
+        Some(span) => push_offset(start + span, now_epoch, horizon, points)
+        None => ()
+      }
+      for period in schedule.charging_schedule_period {
+        push_offset(start + period.start_period, now_epoch, horizon, points)
+      }
+    }
+  }
+}
+
+///|
 /// The composite schedule is computed over `[now, now + duration)`. At every
 /// boundary the highest stack level among the profiles that cover that instant
 /// wins; a profile whose validTo or schedule duration ends mid-window gives way
@@ -358,57 +484,11 @@ pub fn ChargePoint::composite_schedule_with_unit(
   let points : Array[Int32] = [0, duration]
   // Both the station-wide cap (connector 0) and the connector's own profiles
   // shape the curve, so every participating profile contributes boundaries:
-  // validFrom/validTo ends, the end of its schedule duration, and startPeriod.
+  // validity ends, schedule start and duration, period starts — and for a
+  // Recurring profile the same points repeated in every cycle of the window.
   for item in self.profiles {
     if item.0 == connector_id || item.0 == 0 {
-      let profile = item.1
-      let schedule = profile.charging_schedule
-      let start_epoch = match schedule.start_schedule {
-        Some(value) => parse_iso(value)
-        None =>
-          match profile.valid_from {
-            Some(value) => parse_iso(value)
-            None => Some(now_epoch)
-          }
-      }
-      match profile.valid_from {
-        Some(value) =>
-          match parse_iso(value) {
-            Some(epoch) =>
-              if epoch > now_epoch && epoch < horizon {
-                points.push(epoch - now_epoch)
-              }
-            None => ()
-          }
-        None => ()
-      }
-      // Without startSchedule the schedule still runs out: it starts at
-      // validFrom (or now) and lasts `duration`.
-      match (start_epoch, schedule.duration) {
-        (Some(start), Some(span)) => {
-          let end = start + span
-          if end > now_epoch && end < horizon {
-            points.push(end - now_epoch)
-          }
-        }
-        _ => ()
-      }
-      match profile.valid_to {
-        Some(value) =>
-          match parse_iso(value) {
-            Some(epoch) =>
-              if epoch > now_epoch && epoch < horizon {
-                points.push(epoch - now_epoch)
-              }
-            None => ()
-          }
-        None => ()
-      }
-      for period in schedule.charging_schedule_period {
-        if period.start_period > 0 && period.start_period < duration {
-          points.push(period.start_period)
-        }
-      }
+      collect_profile_boundaries(item.1, now_epoch, horizon, points)
     }
   }
   let ordered = unique_sorted(points)
@@ -461,14 +541,28 @@ pub fn ChargePoint::composite_schedule_with_unit(
               None => 3
             }
         }
-        let minimum = match tx {
+        // Either schedule may declare a minimum rate; the effective current
+        // must satisfy both, so the stricter minimum applies to the pause.
+        let tx_minimum = match tx {
           Some(profile) => min_current_at(profile, at, now_epoch, self.voltage)
-          None =>
-            match station {
-              Some(profile) =>
-                min_current_at(profile, at, now_epoch, self.voltage)
-              None => None
-            }
+          None => None
+        }
+        let station_minimum = match station {
+          Some(profile) => min_current_at(profile, at, now_epoch, self.voltage)
+          None => None
+        }
+        let minimum = match (tx_minimum, station_minimum) {
+          (Some(tx_value), Some(station_value)) =>
+            Some(
+              if tx_value > station_value {
+                tx_value
+              } else {
+                station_value
+              },
+            )
+          (Some(value), None) => Some(value)
+          (None, Some(value)) => Some(value)
+          (None, None) => None
         }
         let paused = match minimum {
           Some(value) => current_value < value
@@ -483,7 +577,8 @@ pub fn ChargePoint::composite_schedule_with_unit(
         }
         unit = out_unit
         let duplicate = if periods.length() > 0 {
-          periods[periods.length() - 1].limit == limit
+          let last = periods[periods.length() - 1]
+          last.limit == limit && last.number_phases == Some(out_phases)
         } else {
           false
         }
