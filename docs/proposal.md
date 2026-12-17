@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：6687 行（含测试），95 项测试，CI 含 check / test / wasm 构建
+- 当前规模：7072 行（含测试），108 项测试，CI 含 check / fmt / test / wasm 构建
 
 ## 项目简介
 
@@ -24,7 +24,7 @@
 | Local Auth List | Full 替换；Differential 增删，Differential 版本过期回 `VersionMismatch` | 名单持久化、真实鉴权 |
 | Reservation | 占用/重复 → `Occupied`，`Unavailable`/`Faulted` 对应状态；`ReserveNow` 先清过期预约 | 周期调用 `release_expired`、插枪核对 |
 | Remote Trigger | 编码触发、记录 requestedMessage 并回执 | 执行实际动作 |
-| Smart Charging | 按 purpose 组合、相数换算、Recurring 展开、minChargingRate 暂停判定、覆盖 duration、有效期/时段/到期回落 | 应用到充电机、持久化 |
+| Smart Charging | 按 purpose 组合、相数换算、Recurring 逐周期展开、minChargingRate 双侧取严并暂停、覆盖 duration、有效期/时段/到期回落 | 应用到充电机、持久化 |
 
 ## 跨用途曲线组合（相数参与）
 
@@ -32,7 +32,7 @@
 - `TxProfile` 覆盖 `TxDefaultProfile`，但只匹配其 `transactionId`（或未指定）；两者各自取最高 `stackLevel`；
 - 每个时间段先把限值换算成**每相电流**：A 直接使用，W 除以（电压 × 相数）；再取 `min(整桩每相上限, 交易每相电流)`；单相 32 A 不能突破三相 16 A 的每相上限；
 - 输出保留所选曲线的单位与相数；请求指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM`；电压默认 230 V，可 `set_voltage`；
-- 时间段按 `validFrom`/`validTo`、`duration`、`startPeriod` 切分，高层到期回落；Recurring 曲线按 Daily/Weekly 展开；有效电流低于 `minChargingRate` 时输出 0（暂停），不抬高到最小速率。
+- 时间段按 `validFrom`/`validTo`、`duration`、`startPeriod` 切分，高层到期回落；Recurring 曲线按 Daily/Weekly 从 `startSchedule` 逐周期展开——跨天/跨周的查询窗口内，每个周期的起点、`duration` 终点与各段 `startPeriod` 都换算为窗口内时间点重复输出，段外回落到低层；参与组合的曲线（整桩上限与交易曲线）的 `minChargingRate` 取最严格者，低于下限的时段输出 0（暂停），其余时段照常输出，不抬高到最小速率。
 
 ## 整桩上限与交易曲线冲突
 
