@@ -371,7 +371,7 @@ test "smart charging payloads round trip" {
   assert_eq(@ocpp16.GetCompositeSchedule::from_json(get.to_json()), get)
   let got : @ocpp16.GetCompositeScheduleResponse = {
     status: "Accepted",
-    schedule: Some(schedule()),
+    charging_schedule: Some(schedule()),
   }
   assert_eq(@ocpp16.GetCompositeScheduleResponse::from_json(got.to_json()), got)
 }

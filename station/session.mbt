@@ -442,7 +442,7 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           Some(_) => "Accepted"
           None => "Rejected"
         },
-        schedule,
+        charging_schedule: schedule,
       }
       Some(result_frame(call.id, payload.to_json()))
     }

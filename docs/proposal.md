@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：7072 行（含测试），108 项测试，CI 含 check / fmt / test / wasm 构建
+- 当前规模：7246 行（含测试），113 项测试，CI 含 check / fmt / test / wasm 构建
 
 ## 项目简介
 
@@ -42,7 +42,7 @@
 [2,"p1","SetChargingProfile",{"connectorId":0,"csChargingProfiles":{"chargingProfileId":1,"stackLevel":0,"chargingProfilePurpose":"ChargePointMaxProfile","chargingProfileKind":"Absolute","chargingSchedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":16.0,"numberPhases":3}]}}}]
 [2,"p2","SetChargingProfile",{"connectorId":1,"csChargingProfiles":{"chargingProfileId":2,"stackLevel":0,"chargingProfilePurpose":"TxProfile","chargingProfileKind":"Absolute","chargingSchedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":32.0,"numberPhases":3}]}}}]
 [2,"p3","GetCompositeSchedule",{"connectorId":1,"duration":3600}]
-[3,"p3",{"status":"Accepted","schedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":16.0,"numberPhases":3}]}}]
+[3,"p3",{"status":"Accepted","chargingSchedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":16,"numberPhases":3}],"duration":3600,"startSchedule":"2026-11-07T05:00:00Z"}}]
 ```
 
 | 整桩上限 | 交易曲线 | composite |

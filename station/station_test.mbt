@@ -298,7 +298,7 @@ test "composite schedule without any profile is rejected" {
       let payload = @ocpp16.GetCompositeScheduleResponse::from_json(
         result.payload,
       )
-      assert_true(payload.schedule is None)
+      assert_true(payload.charging_schedule is None)
     }
     _ => fail("expected a CALLRESULT")
   }
@@ -1543,5 +1543,179 @@ test "a recurring daily profile repeats a paused period every cycle" {
       assert_eq(periods[5].limit, 16.0)
     }
     None => fail("expected a composite schedule")
+  }
+}
+
+///|
+fn local_list_version_of(text : String) -> Int32 {
+  let frame = @wire.parse(text) catch { _ => return -1 }
+  match frame {
+    @wire.Frame::Result(result) => {
+      let reply = @ocpp16.GetLocalListVersionResponse::from_json(result.payload) catch {
+        _ => { list_version: -1, }
+      }
+      reply.list_version
+    }
+    _ => -1
+  }
+}
+
+///|
+test "GetLocalListVersion reports the stored version" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-54", @station.Version::V16),
+    clock(),
+  )
+  let query = @wire.encode(
+    @wire.Frame::Call({
+      id: "q1",
+      action: "GetLocalListVersion",
+      payload: @schema.obj([]),
+    }),
+  )
+  // Before any update the stored version is zero.
+  let replies = session.handle(query)
+  assert_eq(replies.length(), 1)
+  assert_eq(local_list_version_of(replies[0]), 0)
+  // A full update moves the version reported by the session.
+  ignore(session.handle(local_list_call("q2", 3)))
+  assert_eq(local_list_version_of(session.handle(query)[0]), 3)
+  // A refused differential update leaves the reported version unchanged.
+  ignore(
+    session.handle(
+      list_frame("q3", 3, "Differential", [
+        @schema.obj([
+          ("idTag", @schema.text("TAG-3")),
+          ("idTagInfo", @schema.obj([("status", @schema.text("Accepted"))])),
+        ]),
+      ]),
+    ),
+  )
+  assert_eq(local_list_version_of(session.handle(query)[0]), 3)
+}
+
+///|
+test "set voltage drives the watt to ampere conversion" {
+  let default_station = @station.ChargePoint::new(
+    "CP-56",
+    @station.Version::V16,
+  )
+  default_station.set_profile(
+    0,
+    profile_in_unit("ChargePointMaxProfile", 2300.0, "W", 1),
+  )
+  default_station.set_profile(1, profile_in_unit("TxProfile", 16.0, "A", 1))
+  // The default voltage is 230 V, so 2300 W is a 10 A ceiling.
+  match default_station.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+  let custom_station = @station.ChargePoint::new("CP-57", @station.Version::V16)
+  custom_station.set_voltage(400.0)
+  custom_station.set_profile(
+    0,
+    profile_in_unit("ChargePointMaxProfile", 4000.0, "W", 1),
+  )
+  custom_station.set_profile(1, profile_in_unit("TxProfile", 16.0, "A", 1))
+  // At 400 V, 4000 W is 10 A; at the default 230 V it would be 17.39 A and
+  // the transaction profile would cap it at 16 A instead.
+  match custom_station.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "UnlockConnector unlocks the legal connectors" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-55", @station.Version::V16),
+    clock(),
+  )
+  ignore(session.start_frame("TAG-1", 7))
+  assert_true(session.cp.is_charging())
+  let unlock_one = @wire.encode(
+    @wire.Frame::Call({
+      id: "43",
+      action: "UnlockConnector",
+      payload: @schema.obj([("connectorId", @schema.integer(1))]),
+    }),
+  )
+  assert_eq(status_of(session.handle(unlock_one)[0]), "Unlocked")
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
+  assert_true(session.cp.transaction_16 is None)
+  // Connector 0 targets the charge point as a whole and is accepted as well.
+  session.cp.connector = @schema.ConnectorStatus::Faulted
+  let unlock_zero = @wire.encode(
+    @wire.Frame::Call({
+      id: "44",
+      action: "UnlockConnector",
+      payload: @schema.obj([("connectorId", @schema.integer(0))]),
+    }),
+  )
+  assert_eq(status_of(session.handle(unlock_zero)[0]), "Unlocked")
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
+}
+
+///|
+test "update firmware keeps the retry interval" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-58", @station.Version::V16),
+    clock(),
+  )
+  let update = @wire.encode(
+    @wire.Frame::Call({
+      id: "90",
+      action: "UpdateFirmware",
+      payload: @schema.obj([
+        ("location", @schema.text("https://example.com/fw.bin")),
+        ("retrieveDate", @schema.text("2026-11-07T06:00:00Z")),
+        ("retries", @schema.integer(3)),
+        ("retryInterval", @schema.integer(30)),
+      ]),
+    }),
+  )
+  ignore(session.handle(update))
+  assert_eq(
+    session.cp.firmware(),
+    Some(("https://example.com/fw.bin", "2026-11-07T06:00:00Z")),
+  )
+  assert_eq(session.cp.firmware_retries(), Some(3))
+  assert_eq(session.cp.firmware_retry_interval, Some(30))
+}
+
+///|
+test "composite schedule response uses the standard chargingSchedule field" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-59", @station.Version::V16),
+    clock(),
+  )
+  session.cp.set_profile(1, simple_profile("TxDefaultProfile", 16.0))
+  let get = @wire.encode(
+    @wire.Frame::Call({
+      id: "91",
+      action: "GetCompositeSchedule",
+      payload: @schema.obj([
+        ("connectorId", @schema.integer(1)),
+        ("duration", @schema.integer(3600)),
+      ]),
+    }),
+  )
+  let replies = session.handle(get)
+  assert_eq(replies.length(), 1)
+  assert_true(replies[0].contains("\"chargingSchedule\""))
+  assert_true(!replies[0].contains("\"schedule\""))
+  match @wire.parse(replies[0]) {
+    @wire.Frame::Result(result) => {
+      let payload = @ocpp16.GetCompositeScheduleResponse::from_json(
+        result.payload,
+      ) catch {
+        _ => fail("expected a standard GetCompositeSchedule response")
+      }
+      assert_eq(payload.status, "Accepted")
+      assert_true(payload.charging_schedule is Some(_))
+    }
+    _ => fail("expected a CALLRESULT")
   }
 }

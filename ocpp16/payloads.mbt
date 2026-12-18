@@ -1570,7 +1570,7 @@ pub fn GetCompositeSchedule::from_json(
 #derive(Debug, Eq)
 pub(all) struct GetCompositeScheduleResponse {
   status : String
-  schedule : ChargingSchedule?
+  charging_schedule : ChargingSchedule?
 }
 
 ///|
@@ -1578,8 +1578,8 @@ pub fn GetCompositeScheduleResponse::to_json(
   self : GetCompositeScheduleResponse,
 ) -> Json {
   let fields : Array[(String, Json)] = [("status", @schema.text(self.status))]
-  match self.schedule {
-    Some(value) => fields.push(("schedule", value.to_json()))
+  match self.charging_schedule {
+    Some(value) => fields.push(("chargingSchedule", value.to_json()))
     None => ()
   }
   @schema.obj(fields)
@@ -1591,7 +1591,7 @@ pub fn GetCompositeScheduleResponse::from_json(
 ) -> GetCompositeScheduleResponse raise @schema.SchemaError {
   {
     status: @schema.get_string(json, "status"),
-    schedule: match opt_object(json, "schedule") {
+    charging_schedule: match opt_object(json, "chargingSchedule") {
       Some(value) => Some(ChargingSchedule::from_json(value))
       None => None
     },

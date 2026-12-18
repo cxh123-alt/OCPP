@@ -82,7 +82,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 [2,"p2","SetChargingProfile",{"connectorId":1,"csChargingProfiles":{"chargingProfileId":2,"stackLevel":0,"chargingProfilePurpose":"TxProfile","chargingProfileKind":"Absolute","chargingSchedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":32.0,"numberPhases":3}]}}}]
 [3,"p2",{"status":"Accepted"}]
 [2,"p3","GetCompositeSchedule",{"connectorId":1,"duration":3600}]
-[3,"p3",{"status":"Accepted","schedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":16.0,"numberPhases":3}]}}]
+[3,"p3",{"status":"Accepted","chargingSchedule":{"chargingRateUnit":"A","chargingSchedulePeriod":[{"startPeriod":0,"limit":16,"numberPhases":3}],"duration":3600,"startSchedule":"2026-11-07T05:00:00Z"}}]
 ```
 
 | 整桩上限（230 V/相） | 交易曲线 | composite | 依据 |

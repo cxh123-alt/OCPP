@@ -215,7 +215,7 @@ pub fn GetCompositeSchedule::to_json(Self) -> @json.Json
 #derive(Eq, @debug.Debug)
 pub(all) struct GetCompositeScheduleResponse {
   status : String
-  schedule : ChargingSchedule?
+  charging_schedule : ChargingSchedule?
 }
 pub fn GetCompositeScheduleResponse::from_json(@json.Json) -> Self raise @schema.SchemaError
 pub fn GetCompositeScheduleResponse::to_json(Self) -> @json.Json
