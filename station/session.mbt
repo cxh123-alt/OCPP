@@ -220,11 +220,17 @@ fn Session::accept_start_result(
   let response = @ocpp16.StartTransactionResponse::from_json(result.payload) catch {
     _ => return
   }
+  // A Reset / UnlockConnector / ChangeAvailability(Inoperative) may have
+  // reset the connector while we waited; a late Accepted result must not
+  // drag an already-reset charge point back into Charging.
+  let still_preparing = self.cp.connector == @schema.ConnectorStatus::Preparing
   match response.id_tag_info.status {
     @schema.AuthorizationStatus::Accepted =>
-      self.cp.begin_transaction(response.transaction_id)
+      if still_preparing {
+        self.cp.begin_transaction(response.transaction_id)
+      }
     _ =>
-      if self.cp.connector == @schema.ConnectorStatus::Preparing {
+      if still_preparing {
         self.cp.connector = @schema.ConnectorStatus::Available
       }
   }

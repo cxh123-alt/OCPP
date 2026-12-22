@@ -51,8 +51,6 @@ test "1.6 boot carries the model and vendor" {
 }
 
 ///|
-
-///|
 test "starting a transaction waits for the central transaction id" {
   let session = @station.Session::new(
     @station.ChargePoint::new("CP-3", @station.Version::V16),
@@ -1888,4 +1886,44 @@ test "remote start is rejected while a transaction is live" {
   assert_eq(status_of(replies[0]), "Rejected")
   assert_eq(session.cp.transaction_16, Some(6))
   assert_eq(session.cp.transaction_label(), "6")
+}
+
+///|
+test "a late accepted start result does not reopen a reset charge point" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-63", @station.Version::V16),
+    clock(),
+  )
+  let start = session.start_frame("TAG-1")
+  let call_id = match @wire.parse(start) {
+    @wire.Frame::Call(call) => call.id
+    _ => fail("expected a StartTransaction call")
+  }
+  // The central system resets the charge point before answering the start.
+  let reset = @wire.encode(
+    @wire.Frame::Call({
+      id: "rs-1",
+      action: "Reset",
+      payload: @schema.obj([("type", @schema.text("Soft"))]),
+    }),
+  )
+  ignore(session.handle(reset))
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
+  assert_true(session.cp.transaction_16 is None)
+  // A late Accepted result must not drag the reset point back to Charging.
+  let late_payload : @ocpp16.StartTransactionResponse = {
+    transaction_id: 99,
+    id_tag_info: {
+      status: @schema.AuthorizationStatus::Accepted,
+      expiry_date: None,
+      parent_id_tag: None,
+    },
+  }
+  let late = @wire.encode(
+    @wire.Frame::Result({ id: call_id, payload: late_payload.to_json(), }),
+  )
+  ignore(session.handle(late))
+  assert_true(session.cp.transaction_16 is None)
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
+  assert_true(!session.cp.is_charging())
 }
