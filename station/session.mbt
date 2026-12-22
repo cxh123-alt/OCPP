@@ -7,11 +7,14 @@
 pub(all) struct Session {
   cp : ChargePoint
   mut clock : @schema.ClockTime
+  // Call id of a StartTransaction that is still waiting for the central
+  // system's transactionId. The transaction is not live until it arrives.
+  mut pending_start : String?
 }
 
 ///|
 pub fn Session::new(cp : ChargePoint, clock : @schema.ClockTime) -> Session {
-  { cp, clock, }
+  { cp, clock, pending_start: None, }
 }
 
 ///|
@@ -61,20 +64,32 @@ pub fn Session::status_frame(self : Session) -> String {
 }
 
 ///|
-pub fn Session::start_frame(
-  self : Session,
-  tag : String,
-  transaction_id : Int32,
-) -> String {
-  self.cp.begin_transaction(transaction_id)
-  call_frame16(
-    self,
-    @ocpp16.Request::StartTransaction({
-      connector_id: 1,
-      id_tag: tag,
-      meter_start: self.cp.meter_wh,
-      reservation_id: None,
-      timestamp: self.now(),
+pub fn Session::start_frame(self : Session, tag : String) -> String {
+  self.start_call(tag)
+}
+
+///|
+/// Send StartTransaction and remember its call id. The transaction id is
+/// assigned by the central system in the CALLRESULT, never picked locally.
+fn Session::start_call(self : Session, tag : String) -> String {
+  let id = self.cp.message_id()
+  if !self.cp.is_charging() {
+    self.cp.transaction_16 = None
+    self.cp.connector = @schema.ConnectorStatus::Preparing
+  }
+  self.pending_start = Some(id)
+  let request = @ocpp16.Request::StartTransaction({
+    connector_id: 1,
+    id_tag: tag,
+    meter_start: self.cp.meter_wh,
+    reservation_id: None,
+    timestamp: self.now(),
+  })
+  @wire.encode(
+    @wire.Frame::Call({
+      id,
+      action: request.action(),
+      payload: request.to_json(),
     }),
   )
 }
@@ -162,38 +177,74 @@ pub fn Session::diagnostics_status_frame(
 }
 
 ///|
-/// React to a central-system call. Returns the frames to send back.
+/// React to a central-system call or to the result of a call the station sent.
+/// Returns the frames to send back. For a rejected or unmatched response the
+/// array is empty; a StartTransaction result applies the central's
+/// transactionId to the charge point state.
 pub fn Session::handle(self : Session, text : String) -> Array[String] {
-  let replies : Array[String] = []
-  let frame = @wire.parse(text) catch { _ => return replies }
+  let frame = @wire.parse(text) catch { _ => return [] }
   match frame {
-    @wire.Frame::Call(call) => {
-      let reply = self.reply(call)
-      match reply {
-        Some(value) => replies.push(value)
-        None => ()
-      }
+    @wire.Frame::Call(call) => self.reply(call)
+    @wire.Frame::Result(result) => {
+      self.accept_start_result(result)
+      []
     }
-    _ => ()
+    @wire.Frame::Failure(failure) => {
+      self.drop_pending_start(failure.id)
+      []
+    }
   }
-  replies
 }
 
 ///|
-fn Session::reply(self : Session, call : @wire.Call) -> String? {
+fn Session::drop_pending_start(self : Session, id : String) -> Unit {
+  match self.pending_start {
+    Some(pending) => if pending == id { self.pending_start = None }
+    None => ()
+  }
+}
+
+///|
+fn Session::accept_start_result(
+  self : Session,
+  result : @wire.CallResult,
+) -> Unit {
+  let matches = match self.pending_start {
+    Some(pending) => pending == result.id
+    None => false
+  }
+  if !matches {
+    return
+  }
+  self.pending_start = None
+  let response = @ocpp16.StartTransactionResponse::from_json(result.payload) catch {
+    _ => return
+  }
+  match response.id_tag_info.status {
+    @schema.AuthorizationStatus::Accepted =>
+      self.cp.begin_transaction(response.transaction_id)
+    _ =>
+      if self.cp.connector == @schema.ConnectorStatus::Preparing {
+        self.cp.connector = @schema.ConnectorStatus::Available
+      }
+  }
+}
+
+///|
+fn Session::reply(self : Session, call : @wire.Call) -> Array[String] {
   match call.action {
     "RemoteStartTransaction" => {
       let request = @ocpp16.RemoteStartTransaction::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let connector_ok = match request.connector_id {
         Some(id) => id == 0 || id == 1
         None => true
       }
-      let accepted = request.id_tag.length() > 0 && connector_ok
-      if accepted {
-        self.cp.begin_transaction(101)
-      }
+      let accepted = request.id_tag.length() > 0 &&
+        connector_ok &&
+        !self.cp.is_charging() &&
+        self.pending_start is None
       let payload : @ocpp16.RequestStatusResponse = {
         status: if accepted {
           @schema.RequestStatus::Accepted
@@ -201,11 +252,18 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           @schema.RequestStatus::Rejected
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      let answer = result_frame(call.id, payload.to_json())
+      if accepted {
+        // Remote start is only a request: send StartTransaction and wait for
+        // the central system to assign the transactionId in its result.
+        [answer, self.start_call(request.id_tag)]
+      } else {
+        [answer]
+      }
     }
     "RemoteStopTransaction" => {
       let request = @ocpp16.RemoteStopTransaction::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let accepted = match self.cp.transaction_16 {
         Some(id) => id == request.transaction_id && self.cp.is_charging()
@@ -221,18 +279,18 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           @schema.RequestStatus::Rejected
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "Reset" => {
       self.cp.reset()
       let payload : @ocpp16.RequestStatusResponse = {
         status: @schema.RequestStatus::Accepted,
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "ChangeConfiguration" => {
       let request = @ocpp16.ChangeConfiguration::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let status = match self.cp.set_config(request.key, request.value) {
         "Accepted" => @schema.ConfigurationStatus::Accepted
@@ -240,11 +298,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         _ => @schema.ConfigurationStatus::Rejected
       }
       let payload : @ocpp16.ChangeConfigurationResponse = { status, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "GetConfiguration" => {
       let request = @ocpp16.GetConfiguration::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let all = self.cp.config()
       let keys : Array[@ocpp16.ConfigurationKey] = []
@@ -284,21 +342,21 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           None
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "TriggerMessage" => {
       let request = @ocpp16.TriggerMessage::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       self.cp.trigger(request.requested_message)
       let payload : @ocpp16.RequestStatusResponse = {
         status: @schema.RequestStatus::Accepted,
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "ChangeAvailability" => {
       let request = @ocpp16.ChangeAvailability::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let status = if request.connector_id == 0 || request.connector_id == 1 {
         self.cp.set_available(request.kind == "Operative")
@@ -307,24 +365,24 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         "Rejected"
       }
       let payload : @ocpp16.ChangeAvailabilityResponse = { status, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "ClearCache" => {
       self.cp.clear_cache()
       let payload : @ocpp16.ClearCacheResponse = { status: "Accepted", }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "DataTransfer" => {
       let request = @ocpp16.DataTransfer::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let status = self.cp.data_transfer(request.vendor_id, request.message_id)
       let payload : @ocpp16.DataTransferResponse = { status, data: None, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "UnlockConnector" => {
       let request = @ocpp16.UnlockConnector::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let status = if request.connector_id == 0 || request.connector_id == 1 {
         self.cp.unlock()
@@ -333,11 +391,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         "NotSupported"
       }
       let payload : @ocpp16.UnlockConnectorResponse = { status, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "UpdateFirmware" => {
       let request = @ocpp16.UpdateFirmware::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       self.cp.store_firmware(
         request.location,
@@ -345,17 +403,17 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         request.retries,
         request.retry_interval,
       )
-      Some(result_frame(call.id, @schema.empty()))
+      [result_frame(call.id, @schema.empty())]
     }
     "GetLocalListVersion" => {
       let payload : @ocpp16.GetLocalListVersionResponse = {
         list_version: self.cp.local_list_version(),
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "SendLocalList" => {
       let request = @ocpp16.SendLocalList::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let entries : Array[(String, Bool)] = []
       match request.local_authorization_list {
@@ -371,11 +429,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         request.update_type,
       )
       let payload : @ocpp16.SendLocalListResponse = { status, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "ReserveNow" => {
       let request = @ocpp16.ReserveNow::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       ignore(self.cp.release_expired(self.now()))
       let status = self.cp.reserve(
@@ -384,11 +442,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         request.connector_id,
       )
       let payload : @ocpp16.ReserveNowResponse = { status, }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "CancelReservation" => {
       let request = @ocpp16.CancelReservation::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let accepted = self.cp.cancel_reservation(request.reservation_id)
       let payload : @ocpp16.CancelReservationResponse = {
@@ -398,19 +456,19 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           "Rejected"
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "SetChargingProfile" => {
       let request = @ocpp16.SetChargingProfile::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       self.cp.set_profile(request.connector_id, request.cs_charging_profiles)
       let payload : @ocpp16.SetChargingProfileResponse = { status: "Accepted", }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "ClearChargingProfile" => {
       let request = @ocpp16.ClearChargingProfile::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let removed = self.cp.clear_profiles(
         request.id,
@@ -425,11 +483,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           "Unknown"
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "GetCompositeSchedule" => {
       let request = @ocpp16.GetCompositeSchedule::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       let schedule = self.cp.composite_schedule_with_unit(
         request.connector_id,
@@ -444,11 +502,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
         },
         charging_schedule: schedule,
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
     "GetDiagnostics" => {
       let request = @ocpp16.GetDiagnostics::from_json(call.payload) catch {
-        _ => return None
+        _ => return []
       }
       self.cp.store_diagnostics(
         request.location,
@@ -463,8 +521,8 @@ fn Session::reply(self : Session, call : @wire.Call) -> String? {
           None => None
         },
       }
-      Some(result_frame(call.id, payload.to_json()))
+      [result_frame(call.id, payload.to_json())]
     }
-    _ => Some(error_frame(call.id, @wire.NOT_SUPPORTED, "action not supported"))
+    _ => [error_frame(call.id, @wire.NOT_SUPPORTED, "action not supported")]
   }
 }

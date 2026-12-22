@@ -54,9 +54,10 @@ StatusNotification(connectorId, status, errorCode)
   → 连接器状态回到 Available / Faulted
 ```
 
-- 桩侧 `station` 保存 `transaction_id` 与电表累计，`begin_transaction` / `end_transaction` 是唯一入口；
+- 桩侧 `Session::start_frame` 只发送 `StartTransaction` 并记住该 CALL 的 `callId`，不会自行指定交易号；`Session::handle` 收到匹配的 CALLRESULT 后解析 `StartTransactionResponse`，只有 `idTagInfo.status = Accepted` 时才用其中的 `transactionId` 调用 `begin_transaction` 进入 `Charging`；被拒绝的响应不建交易并回到 `Available`；
+- `RemoteStartTransaction` 被接受时只回执 `Accepted` 并发出 `StartTransaction`（`Session::handle` 返回两帧：CALLRESULT 与 StartTransaction CALL），不预置任何本地交易号，随后同样以后台响应为准；
 - 后台侧 `central` 在 `StartTransaction` 时分配交易号并计数，在 `StopTransaction` 时按交易号归档；
-- `MeterValues` 的 `transactionId` 来自桩侧保存的交易号，不从报文里猜。
+- `MeterValues` 与 `StopTransaction` 的 `transactionId` 都来自桩侧保存的后台交易号；`RemoteStopTransaction` 按同一个后台交易号校验当前交易，接受后进入 `Finishing`，`stop_frame` 携带该交易号。
 
 2.0.1 的 `TransactionEvent` 交易模型随代码一起归档到 `archive/ocpp-2.0.1` 分支，不在 master 上。
 

@@ -98,6 +98,7 @@ pub fn ChargePoint::unlock(Self) -> Unit
 pub(all) struct Session {
   cp : ChargePoint
   mut clock : @schema.ClockTime
+  mut pending_start : String?
 }
 pub fn Session::authorize_frame(Self, String) -> String
 pub fn Session::boot_frame(Self) -> String
@@ -107,7 +108,7 @@ pub fn Session::handle(Self, String) -> Array[String]
 pub fn Session::heartbeat_frame(Self) -> String
 pub fn Session::meter_frame(Self, Int32, Int32) -> String
 pub fn Session::new(ChargePoint, @schema.ClockTime) -> Self
-pub fn Session::start_frame(Self, String, Int32) -> String
+pub fn Session::start_frame(Self, String) -> String
 pub fn Session::status_frame(Self) -> String
 pub fn Session::stop_frame(Self, String, Int32) -> String
 

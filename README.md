@@ -15,6 +15,8 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 
 上面这两行是 `moon run cli -- demo` 的真实输出，不是示意。
 
+桩侧会话在发出 `StartTransaction` 后等待后台的 CALLRESULT，并以其中的 `transactionId` 作为当前交易号；`RemoteStartTransaction` 先回执 `Accepted` 再发出 `StartTransaction`，不预置本地交易号。随后的 `MeterValues` 与 `RemoteStopTransaction`/`StopTransaction` 都使用后台分配的同一个交易号。
+
 ## 覆盖范围
 
 | 功能块 | 动作 |
@@ -32,7 +34,7 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 ## 安装
 
 ```bash
-moon add cxh123-alt/ocpp@0.2.4
+moon add cxh123-alt/ocpp@0.2.5
 ```
 
 也可以直接克隆仓库后运行 CLI：
@@ -84,13 +86,14 @@ cli/      命令行
 - Smart Charging 按 purpose 组合：ChargePointMaxProfile 是整桩上限，TxProfile 覆盖 TxDefaultProfile；composite 先把限值换算成每相电流（A 直接使用，W 除以电压与 `numberPhases`），再取 min，并按有效期/时段切分、到期回落；单相 32 A 不会突破三相 16 A 的每相上限；有效电流低于 `minChargingRate` 时输出 0（暂停）。不做硬件三相分配。
 - 预约在连接器非 Available 或已有预约时返回 Occupied；`ReserveNow` 会先清理过期预约（按 epoch 比较，`Z` 与 `±HH:MM` 混用也正确），周期清理由宿主调用 `release_expired`。
 - `StopTransaction` 的 `transactionData` 来自交易期内的 `MeterValues`，宿主只需把计量值交给 `record_meter_value`。
+- 交易号以后台对 `StartTransaction` 的 CALLRESULT 为准：桩侧收到 `Accepted` 的交易号后才进入 `Charging`，`MeterValues`、`RemoteStopTransaction` 和 `StopTransaction` 都使用该交易号。
 - 时间来自注入的时钟，不读系统时间，便于复现。
 
 ## 验证
 
 ```bash
 moon check --deny-warn
-moon test --deny-warn   # 113 个用例
+moon test --deny-warn   # 118 个用例
 moon fmt --check
 moon build --target wasm
 ```

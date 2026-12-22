@@ -9,6 +9,8 @@ import {
 // Values
 pub fn run(@station.Version, Int32) -> Array[Exchange]
 
+pub fn run_remote_start(@station.Version, Int32) -> Array[Exchange]
+
 // Errors
 
 // Types and methods

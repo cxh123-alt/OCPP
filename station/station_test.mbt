@@ -7,6 +7,33 @@ fn clock() -> @schema.ClockTime {
 }
 
 ///|
+/// Deliver the central system's StartTransaction result to the session.
+fn accept_start(
+  session : @station.Session,
+  request : String,
+  transaction_id : Int32,
+) -> Unit {
+  let frame = @wire.parse(request) catch { _ => return }
+  match frame {
+    @wire.Frame::Call(call) => {
+      let payload : @ocpp16.StartTransactionResponse = {
+        transaction_id,
+        id_tag_info: {
+          status: @schema.AuthorizationStatus::Accepted,
+          expiry_date: None,
+          parent_id_tag: None,
+        },
+      }
+      let reply = @wire.encode(
+        @wire.Frame::Result({ id: call.id, payload: payload.to_json(), }),
+      )
+      ignore(session.handle(reply))
+    }
+    _ => ()
+  }
+}
+
+///|
 test "1.6 boot carries the model and vendor" {
   let session = @station.Session::new(
     @station.ChargePoint::new("CP-1", @station.Version::V16),
@@ -26,18 +53,24 @@ test "1.6 boot carries the model and vendor" {
 ///|
 
 ///|
-test "starting a transaction flips the connector" {
+test "starting a transaction waits for the central transaction id" {
   let session = @station.Session::new(
     @station.ChargePoint::new("CP-3", @station.Version::V16),
     clock(),
   )
-  let text = session.start_frame("TAG-1", 5)
-  assert_true(session.cp.is_charging())
-  assert_eq(session.cp.transaction_label(), "5")
+  let text = session.start_frame("TAG-1")
   match @wire.parse(text) {
     @wire.Frame::Call(call) => assert_eq(call.action, "StartTransaction")
     _ => fail("expected a call")
   }
+  // Sending StartTransaction alone must not invent a live transaction.
+  assert_true(!session.cp.is_charging())
+  assert_true(session.cp.transaction_16 is None)
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Preparing)
+  // The central system's result installs the transaction id.
+  accept_start(session, text, 5)
+  assert_true(session.cp.is_charging())
+  assert_eq(session.cp.transaction_label(), "5")
 }
 
 ///|
@@ -46,7 +79,8 @@ test "meter values accumulate energy" {
     @station.ChargePoint::new("CP-4", @station.Version::V16),
     clock(),
   )
-  ignore(session.start_frame("TAG-1", 7))
+  let start = session.start_frame("TAG-1")
+  accept_start(session, start, 7)
   ignore(session.meter_frame(2500, 60))
   assert_eq(session.cp.meter_wh, 2500)
   assert_eq(session.clock.iso(), "2026-11-07T05:01:00Z")
@@ -66,13 +100,30 @@ test "a remote start is answered with a status" {
     }),
   )
   let replies = session.handle(command)
-  assert_eq(replies.length(), 1)
+  // The answer is Accepted followed by the StartTransaction call; no fixed
+  // local transaction id is assigned while the central has not replied.
+  assert_eq(replies.length(), 2)
   match @wire.parse(replies[0]) {
     @wire.Frame::Result(result) =>
       assert_eq(@schema.get_string(result.payload, "status"), "Accepted")
     _ => fail("expected a result")
   }
+  match @wire.parse(replies[1]) {
+    @wire.Frame::Call(call) => {
+      assert_eq(call.action, "StartTransaction")
+      let start = @ocpp16.StartTransaction::from_json(call.payload) catch {
+        _ => fail("expected StartTransaction payload")
+      }
+      assert_eq(start.id_tag, "TAG-1")
+    }
+    _ => fail("expected a StartTransaction call")
+  }
+  assert_true(!session.cp.is_charging())
+  assert_true(session.cp.transaction_16 is None)
+  // Only the central's StartTransaction result makes it a live transaction.
+  accept_start(session, replies[1], 9)
   assert_true(session.cp.is_charging())
+  assert_eq(session.cp.transaction_label(), "9")
 }
 
 ///|
@@ -1265,7 +1316,8 @@ test "stop transaction replays the meter values of the transaction" {
     @station.ChargePoint::new("CP-51", @station.Version::V16),
     clock(),
   )
-  ignore(session.start_frame("TAG-1", 7))
+  let start = session.start_frame("TAG-1")
+  accept_start(session, start, 7)
   ignore(session.meter_frame(1200, 60))
   ignore(session.meter_frame(800, 60))
   let text = session.stop_frame("Local", 0)
@@ -1273,6 +1325,7 @@ test "stop transaction replays the meter values of the transaction" {
     @wire.Frame::Call(call) => {
       assert_eq(call.action, "StopTransaction")
       let stop = @ocpp16.StopTransaction::from_json(call.payload)
+      assert_eq(stop.transaction_id, 7)
       assert_eq(stop.meter_stop, 2000)
       match stop.transaction_data {
         Some(values) => {
@@ -1290,12 +1343,13 @@ test "stop transaction replays the meter values of the transaction" {
     _ => fail("expected a CALL")
   }
   // A new transaction starts with an empty sample list.
-  ignore(session.start_frame("TAG-2", 8))
+  let second_start = session.start_frame("TAG-2")
+  accept_start(session, second_start, 8)
   let second = session.stop_frame("Local", 0)
   match @wire.parse(second) {
     @wire.Frame::Call(call) =>
       match @ocpp16.StopTransaction::from_json(call.payload) {
-        { transaction_data: None, .. } => ()
+        { transaction_id: 8, transaction_data: None, .. } => ()
         _ => fail("a fresh transaction must not inherit old samples")
       }
     _ => fail("expected a CALL")
@@ -1633,7 +1687,8 @@ test "UnlockConnector unlocks the legal connectors" {
     @station.ChargePoint::new("CP-55", @station.Version::V16),
     clock(),
   )
-  ignore(session.start_frame("TAG-1", 7))
+  let start = session.start_frame("TAG-1")
+  accept_start(session, start, 7)
   assert_true(session.cp.is_charging())
   let unlock_one = @wire.encode(
     @wire.Frame::Call({
@@ -1718,4 +1773,119 @@ test "composite schedule response uses the standard chargingSchedule field" {
     }
     _ => fail("expected a CALLRESULT")
   }
+}
+
+///|
+test "backend transaction id drives metering and remote stop" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-60", @station.Version::V16),
+    clock(),
+  )
+  let start = session.start_frame("TAG-1")
+  accept_start(session, start, 42)
+  assert_eq(session.cp.transaction_16, Some(42))
+  let meter = session.meter_frame(500, 60)
+  match @wire.parse(meter) {
+    @wire.Frame::Call(call) => {
+      assert_eq(call.action, "MeterValues")
+      let payload = @ocpp16.MeterValues::from_json(call.payload) catch {
+        _ => fail("expected MeterValues payload")
+      }
+      assert_eq(payload.transaction_id, Some(42))
+    }
+    _ => fail("expected a MeterValues call")
+  }
+  let wrong = @wire.encode(
+    @wire.Frame::Call({
+      id: "r1",
+      action: "RemoteStopTransaction",
+      payload: @schema.obj([("transactionId", @schema.integer(41))]),
+    }),
+  )
+  assert_eq(status_of(session.handle(wrong)[0]), "Rejected")
+  let right = @wire.encode(
+    @wire.Frame::Call({
+      id: "r2",
+      action: "RemoteStopTransaction",
+      payload: @schema.obj([("transactionId", @schema.integer(42))]),
+    }),
+  )
+  assert_eq(status_of(session.handle(right)[0]), "Accepted")
+  let stop = session.stop_frame("Remote", 0)
+  match @wire.parse(stop) {
+    @wire.Frame::Call(call) => {
+      let payload = @ocpp16.StopTransaction::from_json(call.payload)
+      assert_eq(payload.transaction_id, 42)
+    }
+    _ => fail("expected a StopTransaction call")
+  }
+}
+
+///|
+test "only a matching accepted start result opens the transaction" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-61", @station.Version::V16),
+    clock(),
+  )
+  let start = session.start_frame("TAG-1")
+  let call_id = match @wire.parse(start) {
+    @wire.Frame::Call(call) => call.id
+    _ => fail("expected a StartTransaction call")
+  }
+  // A result with another call id must be ignored.
+  let other_payload : @ocpp16.StartTransactionResponse = {
+    transaction_id: 77,
+    id_tag_info: {
+      status: @schema.AuthorizationStatus::Accepted,
+      expiry_date: None,
+      parent_id_tag: None,
+    },
+  }
+  let other = @wire.encode(
+    @wire.Frame::Result({
+      id: "not-the-start",
+      payload: other_payload.to_json(),
+    }),
+  )
+  ignore(session.handle(other))
+  assert_true(session.cp.transaction_16 is None)
+  assert_true(!session.cp.is_charging())
+  // A matching result with a refused tag must not open it either.
+  let refused_payload : @ocpp16.StartTransactionResponse = {
+    transaction_id: 78,
+    id_tag_info: {
+      status: @schema.AuthorizationStatus::Blocked,
+      expiry_date: None,
+      parent_id_tag: None,
+    },
+  }
+  let refused = @wire.encode(
+    @wire.Frame::Result({ id: call_id, payload: refused_payload.to_json(), }),
+  )
+  ignore(session.handle(refused))
+  assert_true(session.cp.transaction_16 is None)
+  assert_true(!session.cp.is_charging())
+  assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
+}
+
+///|
+test "remote start is rejected while a transaction is live" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-62", @station.Version::V16),
+    clock(),
+  )
+  let start = session.start_frame("TAG-1")
+  accept_start(session, start, 6)
+  let command = @wire.encode(
+    @wire.Frame::Call({
+      id: "cs-3",
+      action: "RemoteStartTransaction",
+      payload: @schema.obj([("idTag", @schema.text("TAG-2"))]),
+    }),
+  )
+  let replies = session.handle(command)
+  assert_eq(replies.length(), 1)
+  assert_eq(status_of(replies[0]), "Rejected")
+  assert_eq(session.cp.transaction_16, Some(6))
+  assert_eq(session.cp.transaction_label(), "6")
 }

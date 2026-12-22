@@ -33,7 +33,7 @@ let call = central.command16(@ocpp16.Reset({ kind: @schema.Soft }))
 
 ## 状态
 
-充电桩侧只有四个状态：`Available → Preparing → Charging → Finishing → Available`。交易号是整数，保存在 `transaction_16`，由 `transaction_label()` 展示。
+充电桩侧只有四个状态：`Available → Preparing → Charging → Finishing → Available`。发送 `StartTransaction` 时进入 `Preparing` 并记住该 CALL 的 `callId`；收到后台返回且 `idTagInfo.status = Accepted` 的 CALLRESULT 后，才把响应中的 `transactionId` 写入 `transaction_16` 并进入 `Charging`。`RemoteStartTransaction` 被接受时发送 `StartTransaction`，不预置交易号；`transaction_label()` 展示当前交易号。
 
 桩侧还保存三类 1.6J 扩展状态：本地授权名单（`local_list` 与 `local_list_version`）、预约（`reservations`）、下发的充电曲线（`profiles`）。预约在登记时即按连接器状态裁决占用（`Occupied` / `Unavailable` / `Faulted`），曲线不止保存，还按 purpose 组合出 composite schedule。
 
