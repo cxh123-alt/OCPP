@@ -288,7 +288,26 @@ pub fn ChargePoint::set_profile(
   connector_id : Int32,
   profile : @ocpp16.ChargingProfile,
 ) -> Unit {
-  self.profiles.push((connector_id, profile))
+  // A charge point keeps one profile per (connector, purpose, stack level):
+  // setting a new profile with the same key replaces the old one in place. This
+  // is what makes a whole-station cap update (same purpose, same level, 16 A ->
+  // 10 A) take effect instead of leaving the stale limit behind to win.
+  let mut replaced = false
+  let mut i = 0
+  while i < self.profiles.length() {
+    let item = self.profiles[i]
+    if item.0 == connector_id &&
+      item.1.charging_profile_purpose == profile.charging_profile_purpose &&
+      item.1.stack_level == profile.stack_level {
+      self.profiles[i] = (connector_id, profile)
+      replaced = true
+      break
+    }
+    i = i + 1
+  }
+  if !replaced {
+    self.profiles.push((connector_id, profile))
+  }
 }
 
 ///|

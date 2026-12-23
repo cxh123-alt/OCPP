@@ -709,6 +709,18 @@ fn simple_profile(purpose : String, limit : Double) -> @ocpp16.ChargingProfile {
 }
 
 ///|
+/// A single-period absolute profile with an explicit id, so updates to the
+/// same charge point cap (same purpose, same stack level) can be expressed.
+fn named_profile(
+  id : Int32,
+  purpose : String,
+  limit : Double,
+) -> @ocpp16.ChargingProfile {
+  let profile = simple_profile(purpose, limit)
+  { ..profile, charging_profile_id: id, }
+}
+
+///|
 test "station maximum caps a higher transaction profile" {
   let cp = @station.ChargePoint::new("CP-25", @station.Version::V16)
   cp.set_profile(0, simple_profile("ChargePointMaxProfile", 16.0))
@@ -1926,4 +1938,110 @@ test "a late accepted start result does not reopen a reset charge point" {
   assert_true(session.cp.transaction_16 is None)
   assert_eq(session.cp.connector, @schema.ConnectorStatus::Available)
   assert_true(!session.cp.is_charging())
+}
+
+///|
+test "a charge point cap update with the same id replaces the old limit" {
+  let cp = @station.ChargePoint::new("CP-64", @station.Version::V16)
+  cp.set_profile(0, named_profile(7, "ChargePointMaxProfile", 16.0))
+  // The central lowers the whole-station cap from 16 A to 10 A, same purpose,
+  // same stack level, same chargingProfileId.
+  cp.set_profile(0, named_profile(7, "ChargePointMaxProfile", 10.0))
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+test "a charge point cap update with a new id still supersedes" {
+  let cp = @station.ChargePoint::new("CP-65", @station.Version::V16)
+  cp.set_profile(0, named_profile(7, "ChargePointMaxProfile", 16.0))
+  // A fresh id carrying the same purpose and stack level must take over even
+  // though the id differs from the previous cap.
+  cp.set_profile(0, named_profile(8, "ChargePointMaxProfile", 10.0))
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 3600) {
+    Some(schedule) =>
+      assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+/// Encode a whole-station SetChargingProfile (connectorId 0) with one period.
+fn cap_profile_call(id : String, profile_id : Int32, limit : Double) -> String {
+  @wire.encode(
+    @wire.Frame::Call({
+      id,
+      action: "SetChargingProfile",
+      payload: @schema.obj([
+        ("connectorId", @schema.integer(0)),
+        (
+          "csChargingProfiles",
+          @schema.obj([
+            ("chargingProfileId", @schema.integer(profile_id)),
+            ("stackLevel", @schema.integer(0)),
+            ("chargingProfilePurpose", @schema.text("ChargePointMaxProfile")),
+            ("chargingProfileKind", @schema.text("Absolute")),
+            (
+              "chargingSchedule",
+              @schema.obj([
+                ("chargingRateUnit", @schema.text("A")),
+                (
+                  "chargingSchedulePeriod",
+                  Json::array([
+                    @schema.obj([
+                      ("startPeriod", @schema.integer(0)),
+                      ("limit", @schema.number(limit)),
+                    ]),
+                  ]),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ]),
+    }),
+  )
+}
+
+///|
+test "a whole-station cap update takes effect over SetChargingProfile" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-66", @station.Version::V16),
+    clock(),
+  )
+  ignore(session.handle(cap_profile_call("s1", 1, 16.0)))
+  // The central lowers the whole-station cap 16 A -> 10 A, same purpose and
+  // stack level (only the id changes, as the spec permits).
+  ignore(session.handle(cap_profile_call("s2", 2, 10.0)))
+  let get = @wire.encode(
+    @wire.Frame::Call({
+      id: "g1",
+      action: "GetCompositeSchedule",
+      payload: @schema.obj([
+        ("connectorId", @schema.integer(1)),
+        ("duration", @schema.integer(3600)),
+      ]),
+    }),
+  )
+  let replies = session.handle(get)
+  assert_eq(replies.length(), 1)
+  match @wire.parse(replies[0]) {
+    @wire.Frame::Result(result) => {
+      let payload = @ocpp16.GetCompositeScheduleResponse::from_json(
+        result.payload,
+      ) catch {
+        _ => fail("expected a GetCompositeSchedule response")
+      }
+      assert_eq(payload.status, "Accepted")
+      match payload.charging_schedule {
+        Some(schedule) =>
+          assert_eq(schedule.charging_schedule_period[0].limit, 10.0)
+        None => fail("expected a chargingSchedule")
+      }
+    }
+    _ => fail("expected a CALLRESULT")
+  }
 }

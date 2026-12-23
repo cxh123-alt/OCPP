@@ -55,7 +55,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 
 曲线按 `chargingProfilePurpose` 分工：
 
-1. **ChargePointMaxProfile**（连接器 0）是整桩上限；同一 purpose 内取 `stackLevel` 最高者。
+1. **ChargePointMaxProfile**（连接器 0）是整桩上限；同一 purpose 内取 `stackLevel` 最高者。同一「连接器 + purpose + stackLevel」重复 `SetChargingProfile`（如整桩上限 16 A 改为 10 A）时，后设曲线替换前设曲线，更新立即在 composite 中生效。
 2. **TxProfile** 覆盖 **TxDefaultProfile**：TxProfile 只在与当前 `transactionId` 一致（或未指定 transactionId）时参与；两者各自取最高 `stackLevel`。
 3. 每个时间段先把限值换算成**每相电流**：A 值直接使用；W 值除以（电压 × `numberPhases`，缺省 3 相）。再取 **min(整桩每相上限, 交易每相电流)**，只有一侧时取该侧；单相 32 A 不能突破三相 16 A 的每相上限。
 4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移；没有任何可用曲线时回 `Rejected` 且不附带 `schedule`。

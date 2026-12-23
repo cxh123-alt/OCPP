@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：7701 行（含测试），119 项测试，CI 含 check / fmt / test / wasm 构建
+- 当前规模：7838 行（含测试），122 项测试，CI 含 check / fmt / test / wasm 构建
 
 ## 项目简介
 
@@ -29,6 +29,7 @@
 ## 跨用途曲线组合（相数参与）
 
 - `ChargePointMaxProfile`（连接器 0）是整桩上限；同一 purpose 内 `stackLevel` 高者优先；
+- 同一「连接器 + purpose + stackLevel」上重复 `SetChargingProfile`（如整桩上限 16 A 改为 10 A）时，后设曲线**替换**前设曲线，更新立即在 composite 中生效；
 - `TxProfile` 覆盖 `TxDefaultProfile`，但只匹配其 `transactionId`（或未指定）；两者各自取最高 `stackLevel`；
 - 每个时间段先把限值换算成**每相电流**：A 直接使用，W 除以（电压 × 相数）；再取 `min(整桩每相上限, 交易每相电流)`；单相 32 A 不能突破三相 16 A 的每相上限；
 - 输出保留所选曲线的单位与相数；请求指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM`；电压默认 230 V，可 `set_voltage`；

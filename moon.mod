@@ -1,6 +1,6 @@
 name = "cxh123-alt/ocpp"
 
-version = "0.2.6"
+version = "0.2.7"
 
 readme = "README.md"
 
