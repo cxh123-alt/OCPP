@@ -24,7 +24,7 @@ pub(all) struct ChargePoint {
   mut meter_wh : Int32
   mut meter_samples : Array[@ocpp16.MeterValue]
   mut local_list_version : Int32
-  mut local_list : Array[String]
+  mut local_list : Array[@ocpp16.AuthorizationData]
   mut voltage : Double
   mut reservations : Array[(Int32, String, Int32)]
   mut profiles : Array[(Int32, @ocpp16.ChargingProfile)]
@@ -47,7 +47,8 @@ pub(all) struct ChargePoint {
   mut booted : Bool
 }
 pub fn ChargePoint::add_energy(Self, Int32) -> Unit
-pub fn ChargePoint::apply_local_list(Self, Int32, Array[(String, Bool)], String) -> String
+pub fn ChargePoint::apply_local_list(Self, Int32, Array[@ocpp16.AuthorizationData], String) -> String
+pub fn ChargePoint::authorization_for(Self, String) -> @ocpp16.IdTagInfo?
 pub fn ChargePoint::begin_transaction(Self, Int32) -> Unit
 pub fn ChargePoint::cache_size(Self) -> Int32
 pub fn ChargePoint::cache_tag(Self, String) -> Unit

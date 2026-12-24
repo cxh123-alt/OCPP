@@ -28,7 +28,7 @@ pub(all) struct ChargePoint {
   mut meter_wh : Int32
   mut meter_samples : Array[@ocpp16.MeterValue]
   mut local_list_version : Int32
-  mut local_list : Array[String]
+  mut local_list : Array[@ocpp16.AuthorizationData]
   mut voltage : Double
   mut reservations : Array[(Int32, String, Int32)]
   mut profiles : Array[(Int32, @ocpp16.ChargingProfile)]
@@ -156,10 +156,18 @@ pub fn ChargePoint::transaction_data(
 /// Apply a local list update. `Full` replaces the list, `Differential` upserts
 /// or removes entries, and a differential version that is not newer than the
 /// stored one is refused with VersionMismatch.
+///
+/// Each entry keeps its full `IdTagInfo` (authorization status and expiry), not
+/// just the tag string, so a host can authorise a presented idTag against the
+/// stored status and validity — the "真实鉴权" semantics the proposal lists for
+/// the Local Auth List feature. A differential update that re-presents a tag
+/// (for example flipping an accepted credential to Blocked, or extending its
+/// expiryDate) replaces the stored entry in place rather than appending a
+/// duplicate or silently dropping the new status.
 pub fn ChargePoint::apply_local_list(
   self : ChargePoint,
   version : Int32,
-  entries : Array[(String, Bool)],
+  entries : Array[@ocpp16.AuthorizationData],
   update_type : String,
 ) -> String {
   if update_type != "Full" && update_type != "Differential" {
@@ -169,38 +177,53 @@ pub fn ChargePoint::apply_local_list(
     return "VersionMismatch"
   }
   if update_type == "Full" {
-    let next : Array[String] = []
+    let next : Array[@ocpp16.AuthorizationData] = []
     for entry in entries {
-      if entry.1 {
-        next.push(entry.0)
-      }
+      next.push(entry)
     }
     self.local_list = next
   } else {
     for entry in entries {
-      if entry.1 {
-        let mut present = false
-        for tag in self.local_list {
-          if tag == entry.0 {
-            present = true
+      let without_id_tag_info = entry.id_tag_info is None
+      let mut index : Int32? = None
+      for i = 0; i < self.local_list.length(); i = i + 1 {
+        if self.local_list[i].id_tag == entry.id_tag {
+          index = Some(i)
+        }
+      }
+      match index {
+        Some(i) =>
+          if without_id_tag_info {
+            // An entry with no idTagInfo removes the credential.
+            ignore(self.local_list.remove(i))
+          } else {
+            // Re-presented tag: replace the stored status/expiry in place.
+            self.local_list[i] = entry
           }
-        }
-        if !present {
-          self.local_list.push(entry.0)
-        }
-      } else {
-        let kept : Array[String] = []
-        for tag in self.local_list {
-          if tag != entry.0 {
-            kept.push(tag)
-          }
-        }
-        self.local_list = kept
+        None => if !without_id_tag_info { self.local_list.push(entry) }
       }
     }
   }
   self.local_list_version = version
   "Accepted"
+}
+
+///|
+/// Look up the stored authorization entry for an idTag, so a host can decide
+/// whether to allow a charge: `None` means the tag is not on the local list,
+/// `Some(IdTagInfo)` carries its `status` (`Accepted`/`Blocked`/`Expired`/...)
+/// and `expiryDate`. A credential that was later set to `Blocked` therefore
+/// resolves to `Blocked`, not to a bare tag.
+pub fn ChargePoint::authorization_for(
+  self : ChargePoint,
+  id_tag : String,
+) -> @ocpp16.IdTagInfo? {
+  for entry in self.local_list {
+    if entry.id_tag == id_tag {
+      return entry.id_tag_info
+    }
+  }
+  None
 }
 
 ///|

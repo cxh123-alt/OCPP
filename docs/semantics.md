@@ -25,7 +25,9 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 
 | 语义 | 库负责 | 宿主负责 |
 |---|---|---|
-| 名单同步 | Full 替换名单；Differential 按 idTag 增删；版本不大于当前时回 `VersionMismatch` | 名单持久化与鉴权决策 |
+| 名单同步 | Full 替换名单；Differential 按 idTag 增删；版本不大于当前时回 `VersionMismatch` | 名单持久化 |
+| 凭证状态 | 每个条目保留完整 `IdTagInfo`（`status` 与 `expiryDate`），不塌缩成裸标签；Differential 重复 idTag 时原位替换（如 `Accepted` → `Blocked`、延长 `expiryDate` 立即生效）；无 `idTagInfo` 的条目删除该凭证 | 按返回的鉴权状态做放行/拒绝决策 |
+| 鉴权查询 | `authorization_for(idTag)` 返回该凭证的 `IdTagInfo?`（未在名单内为 `None`），供宿主据 `status`（`Accepted`/`Blocked`/`Expired`/...）与有效期判定 | 在插枪/启动前调用该查询完成鉴权 |
 | 版本查询 | 返回当前 listVersion | — |
 
 ## Reservation
@@ -119,7 +121,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 
 - 不在库内计算实际充电功率、三相硬件分配、同层曲线合并与持久化；
 - 不在库内做插枪核对与预约超时释放；
-- 不在库内做名单持久化与真实鉴权；
+- 不在库内做名单持久化与鉴权决策（库保存凭证状态并暴露 `authorization_for`，放行/拒绝由宿主决定）；
 - 不在库内做固件下载、校验与刷写。
 
 这些由宿主实现；库只保证报文、状态与上述已声明的语义。

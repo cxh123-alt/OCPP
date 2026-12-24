@@ -421,11 +421,11 @@ fn Session::reply(self : Session, call : @wire.Call) -> Array[String] {
       let request = @ocpp16.SendLocalList::from_json(call.payload) catch {
         _ => return []
       }
-      let entries : Array[(String, Bool)] = []
+      let entries : Array[@ocpp16.AuthorizationData] = []
       match request.local_authorization_list {
         Some(items) =>
           for item in items {
-            entries.push((item.id_tag, item.id_tag_info is Some(_)))
+            entries.push(item)
           }
         None => ()
       }

@@ -2045,3 +2045,115 @@ test "a whole-station cap update takes effect over SetChargingProfile" {
     _ => fail("expected a CALLRESULT")
   }
 }
+
+///|
+fn local_auth_call(
+  id : String,
+  version : Int32,
+  update_type : String,
+  entries : Array[Json],
+) -> String {
+  @wire.encode(
+    @wire.Frame::Call({
+      id,
+      action: "SendLocalList",
+      payload: @schema.obj([
+        ("listVersion", @schema.integer(version)),
+        ("updateType", @schema.text(update_type)),
+        ("localAuthorizationList", Json::array(entries)),
+      ]),
+    }),
+  )
+}
+
+///|
+fn auth_entry(tag : String, status : String, expiry : String?) -> Json {
+  let info = match expiry {
+    Some(value) =>
+      [("status", @schema.text(status)), ("expiryDate", @schema.text(value))]
+    None => [("status", @schema.text(status))]
+  }
+  @schema.obj([("idTag", @schema.text(tag)), ("idTagInfo", @schema.obj(info))])
+}
+
+///|
+test "a credential's authorization status is kept, not collapsed to a bare tag" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-LA-1", @station.Version::V16),
+    clock(),
+  )
+  // Full list: TAG-OK accepted with an expiry, TAG-BAD blocked.
+  ignore(
+    session.handle(
+      local_auth_call("a1", 1, "Full", [
+        auth_entry("TAG-OK", "Accepted", Some("2026-12-31T23:59:59Z")),
+        auth_entry("TAG-BAD", "Blocked", None),
+      ]),
+    ),
+  )
+  match session.cp.authorization_for("TAG-OK") {
+    Some(info) => {
+      assert_eq(info.status, @schema.AuthorizationStatus::Accepted)
+      assert_eq(info.expiry_date, Some("2026-12-31T23:59:59Z"))
+    }
+    None => fail("expected TAG-OK to be stored with its status")
+  }
+  match session.cp.authorization_for("TAG-BAD") {
+    Some(info) => assert_eq(info.status, @schema.AuthorizationStatus::Blocked)
+    None => fail("expected TAG-BAD to be stored with its status")
+  }
+  assert_true(session.cp.authorization_for("TAG-MISSING") is None)
+}
+
+///|
+test "flipping an accepted credential to Blocked takes effect in place" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-LA-2", @station.Version::V16),
+    clock(),
+  )
+  // TAG-X is accepted.
+  ignore(
+    session.handle(
+      local_auth_call("b1", 1, "Full", [auth_entry("TAG-X", "Accepted", None)]),
+    ),
+  )
+  match session.cp.authorization_for("TAG-X") {
+    Some(info) => assert_eq(info.status, @schema.AuthorizationStatus::Accepted)
+    None => fail("expected TAG-X accepted")
+  }
+  // The central re-presents TAG-X as Blocked (same tag, new version).
+  ignore(
+    session.handle(
+      local_auth_call("b2", 2, "Differential", [
+        auth_entry("TAG-X", "Blocked", None),
+      ]),
+    ),
+  )
+  assert_eq(session.cp.local_list.length(), 1)
+  match session.cp.authorization_for("TAG-X") {
+    Some(info) => assert_eq(info.status, @schema.AuthorizationStatus::Blocked)
+    None => fail("expected TAG-X blocked after the update")
+  }
+}
+
+///|
+test "a differential entry without idTagInfo removes the credential" {
+  let session = @station.Session::new(
+    @station.ChargePoint::new("CP-LA-3", @station.Version::V16),
+    clock(),
+  )
+  ignore(
+    session.handle(
+      local_auth_call("c1", 1, "Full", [auth_entry("TAG-Y", "Accepted", None)]),
+    ),
+  )
+  ignore(
+    session.handle(
+      local_auth_call("c2", 2, "Differential", [
+        @schema.obj([("idTag", @schema.text("TAG-Y"))]),
+      ]),
+    ),
+  )
+  assert_eq(session.cp.local_list.length(), 0)
+  assert_true(session.cp.authorization_for("TAG-Y") is None)
+}
