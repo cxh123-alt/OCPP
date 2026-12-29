@@ -9,7 +9,7 @@
 - GitHub：https://github.com/cxh123-alt/OCPP　　**账号：** cxh123-alt
 - 项目方向：MoonBit 充电协议库 / 桩与后台通信基础设施
 - 是否移植：否，原创项目
-- 当前规模：7973 行（含测试），125 项测试，CI 含 check / fmt / test / wasm 构建
+- 当前规模：8067 行（含测试），127 项测试，CI 含 check / fmt / test / wasm 构建
 
 ## 项目简介
 
@@ -33,7 +33,7 @@
 - `TxProfile` 覆盖 `TxDefaultProfile`，但只匹配其 `transactionId`（或未指定）；两者各自取最高 `stackLevel`；
 - 每个时间段先把限值换算成**每相电流**：A 直接使用，W 除以（电压 × 相数）；再取 `min(整桩每相上限, 交易每相电流)`；单相 32 A 不能突破三相 16 A 的每相上限；
 - 输出保留所选曲线的单位与相数；请求指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM`；电压默认 230 V，可 `set_voltage`；
-- 时间段按 `validFrom`/`validTo`、`duration`、`startPeriod` 切分，高层到期回落；Recurring 曲线按 Daily/Weekly 从 `startSchedule` 逐周期展开——跨天/跨周的查询窗口内，每个周期的起点、`duration` 终点与各段 `startPeriod` 都换算为窗口内时间点重复输出，段外回落到低层；参与组合的曲线（整桩上限与交易曲线）的 `minChargingRate` 取最严格者，低于下限的时段输出 0（暂停），其余时段照常输出，不抬高到最小速率。
+- 时间段按 `validFrom`/`validTo`、`duration`、`startPeriod` 切分，高层到期回落；首个 `startPeriod` 大于 0 时，曲线起点到首段之间的空窗同样回落到低层；Recurring 曲线按 Daily/Weekly 从 `startSchedule` 逐周期展开——跨天/跨周的查询窗口内，每个周期的起点、`duration` 终点与各段 `startPeriod` 都换算为窗口内时间点重复输出，段外回落到低层；参与组合的曲线（整桩上限与交易曲线）的 `minChargingRate` 取最严格者，低于下限的时段输出 0（暂停），其余时段照常输出，不抬高到最小速率。
 
 ## 整桩上限与交易曲线冲突
 

@@ -1523,6 +1523,99 @@ test "a period boundary is mapped into the query window" {
 }
 
 ///|
+/// A schedule whose first period starts later than the schedule start: the
+/// stretch before it has no limit and must fall back to the lower profile.
+fn leading_gap_profile() -> @ocpp16.ChargingProfile {
+  let base = simple_profile("TxDefaultProfile", 16.0)
+  {
+    ..base,
+    stack_level: 1,
+    charging_schedule: {
+      ..base.charging_schedule,
+      duration: Some(7200),
+      start_schedule: Some("2026-11-07T05:00:00Z"),
+      charging_schedule_period: [
+        { start_period: 1800, limit: 5.0, number_phases: Some(3), },
+      ],
+    },
+  }
+}
+
+///|
+test "a gap before the first period falls back to the lower profile" {
+  let cp = @station.ChargePoint::new("CP-GAP", @station.Version::V16)
+  cp.set_profile(1, long_base())
+  cp.set_profile(1, leading_gap_profile())
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 7200) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      assert_eq(periods.length(), 2)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 16.0)
+      assert_eq(periods[1].start_period, 1800)
+      assert_eq(periods[1].limit, 5.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
+/// A recurring daily schedule whose first period starts at 900 s: the 0–900 s
+/// gap inside every cycle must fall back, not drop the period entirely.
+fn recurring_leading_gap() -> @ocpp16.ChargingProfile {
+  {
+    charging_profile_id: 31,
+    transaction_id: None,
+    stack_level: 1,
+    charging_profile_purpose: "TxDefaultProfile",
+    charging_profile_kind: "Recurring",
+    recurrency_kind: Some("Daily"),
+    valid_from: None,
+    valid_to: None,
+    charging_schedule: {
+      duration: Some(2700),
+      start_schedule: Some("2026-11-07T05:00:00Z"),
+      charging_rate_unit: "A",
+      charging_schedule_period: [
+        { start_period: 900, limit: 5.0, number_phases: Some(3), },
+        { start_period: 1800, limit: 8.0, number_phases: Some(3), },
+      ],
+      min_charging_rate: None,
+    },
+  }
+}
+
+///|
+test "a recurring schedule repeats a leading gap as a fallback every cycle" {
+  let cp = @station.ChargePoint::new("CP-GAP-R", @station.Version::V16)
+  cp.set_profile(1, long_base())
+  cp.set_profile(1, recurring_leading_gap())
+  match cp.composite_schedule(1, "2026-11-07T05:00:00Z", 90000) {
+    Some(schedule) => {
+      let periods = schedule.charging_schedule_period
+      // Cycle 1: 0–900 fallback, 900–1800 5A, 1800–2700 8A, 2700+ fallback.
+      // Cycle 2 repeats from 86400: the 86400–87300 gap keeps the 16 A fallback.
+      assert_eq(periods.length(), 7)
+      assert_eq(periods[0].start_period, 0)
+      assert_eq(periods[0].limit, 16.0)
+      assert_eq(periods[1].start_period, 900)
+      assert_eq(periods[1].limit, 5.0)
+      assert_eq(periods[2].start_period, 1800)
+      assert_eq(periods[2].limit, 8.0)
+      assert_eq(periods[3].start_period, 2700)
+      assert_eq(periods[3].limit, 16.0)
+      assert_eq(periods[4].start_period, 87300)
+      assert_eq(periods[4].limit, 5.0)
+      assert_eq(periods[5].start_period, 88200)
+      assert_eq(periods[5].limit, 8.0)
+      assert_eq(periods[6].start_period, 89100)
+      assert_eq(periods[6].limit, 16.0)
+    }
+    None => fail("expected a composite schedule")
+  }
+}
+
+///|
 test "a minimum rate declared on the station cap also pauses" {
   let cp = @station.ChargePoint::new("CP-63", @station.Version::V16)
   let cap_base = simple_profile("ChargePointMaxProfile", 10.0)

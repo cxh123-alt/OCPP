@@ -685,7 +685,8 @@ fn ChargePoint::select_profile(
     if item.0 == connector_id &&
       item.1.charging_profile_purpose == purpose &&
       transaction_ok &&
-      profile_covers(item.1, at, now_epoch) {
+      profile_covers(item.1, at, now_epoch) &&
+      limit_at(item.1, at, now_epoch) is Some(_) {
       match best {
         None => best = Some(item.1)
         Some(current) =>

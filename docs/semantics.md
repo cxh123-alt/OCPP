@@ -61,7 +61,7 @@ OCPP 的 28 条消息只规定报文形状，不规定业务语义。本文说�
 2. **TxProfile** 覆盖 **TxDefaultProfile**：TxProfile 只在与当前 `transactionId` 一致（或未指定 transactionId）时参与；两者各自取最高 `stackLevel`。
 3. 每个时间段先把限值换算成**每相电流**：A 值直接使用；W 值除以（电压 × `numberPhases`，缺省 3 相）。再取 **min(整桩每相上限, 交易每相电流)**，只有一侧时取该侧；单相 32 A 不能突破三相 16 A 的每相上限。
 4. 输出保留所选曲线的 `chargingRateUnit` 与 `numberPhases`；`GetCompositeSchedule` 指定 `chargingRateUnit` 时按该单位输出；时间戳支持 `Z` 与 `±HH:MM` 偏移；没有任何可用曲线时回 `Rejected` 且不附带 `schedule`。
-5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；`startPeriod` 是相对曲线起点（`startSchedule`，无则 `validFrom`，再缺省则窗口起点）的偏移，换算成查询窗口内的时间点后切段。高层到期后该段回落到仍有效的低层。`validFrom` 落在查询窗口内部时同样产生切点；没有 `startSchedule` 时，`duration` 从 `validFrom`（再缺省则从窗口起点）起算，到期即停止覆盖；整桩曲线（连接器 0）的边界也参与切分。
+5. 时间段按 `validFrom`/`validTo`、`chargingSchedule.duration`、`chargingSchedulePeriod.startPeriod` 切分；`startPeriod` 是相对曲线起点（`startSchedule`，无则 `validFrom`，再缺省则窗口起点）的偏移，换算成查询窗口内的时间点后切段。高层到期后该段回落到仍有效的低层。`validFrom` 落在查询窗口内部时同样产生切点；没有 `startSchedule` 时，`duration` 从 `validFrom`（再缺省则从窗口起点）起算，到期即停止覆盖；整桩曲线（连接器 0）的边界也参与切分。首个 `startPeriod` 大于 0 时，曲线起点到首段之间的空窗（尚无任何 period 限值）同样回落到低层曲线，不会把该时段错误地当成「无覆盖」而丢弃。
 6. `chargingProfileKind = Recurring` 时按 `recurrencyKind`（Daily/Weekly）从 `startSchedule` 循环展开：查询窗口跨周期时，每个周期的起点、`duration` 终点和每段的 `startPeriod` 都换算成窗口内的时间点并按周期重复，`duration` 限制每个周期内的有效段，段外回落到低层曲线。
 7. 有效每相电流低于 `minChargingRate` 时该时段输出 0（暂停充电），不把限值抬高到最小速率，也不突破交易曲线的最大值。参与组合的每条曲线（整桩上限与交易曲线）声明的 `minChargingRate` 都生效，取最严格的一条；同一计划内只有低于下限的时段暂停，其余时段照常输出。
 

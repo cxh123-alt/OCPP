@@ -34,7 +34,7 @@ OCPP 1.6J 的 MoonBit 实现。给充电桩和后台之间那段 WebSocket 对�
 ## 安装
 
 ```bash
-moon add cxh123-alt/ocpp@0.2.8
+moon add cxh123-alt/ocpp@0.2.9
 ```
 
 也可以直接克隆仓库后运行 CLI：
@@ -93,7 +93,7 @@ cli/      命令行
 
 ```bash
 moon check --deny-warn
-moon test --deny-warn   # 125 个用例
+moon test --deny-warn   # 127 个用例
 moon fmt --check
 moon build --target wasm
 ```
